@@ -1,0 +1,10 @@
+record_id,component,source,flc_hz
+chRID000250,N,h5_metadata,0.3173828125
+chRID000250,N,flatfile,0.317
+chRID000250,N,hito2_recomputed,0.1626310083123994
+chRID000250,E,h5_metadata,0.3173828125
+chRID000250,E,flatfile,0.317
+chRID000250,E,hito2_recomputed,0.0361402240694221
+chRID000250,Z,h5_metadata,0.3173828125
+chRID000250,Z,flatfile,0.317
+chRID000250,Z,hito2_recomputed,0.0542103361041331

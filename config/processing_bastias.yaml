@@ -7,35 +7,159 @@ snr:
   smoothing: "konno_ohmachi"
   smoothing_method: "konno_ohmachi"
   konno_ohmachi_b: 20
+  use_smoothed_snr_for_flc: true
+  flc_min_hz: 0.02
 
 filter:
   type: "butterworth"
   order: 4
   acausal: true
+  implementation: "frequency_domain"
   implementation_reference: "frequency_domain"
   domain_reference: "frequency_domain"
   low_cut_source: "snr_component_by_component"
   high_cut_source: "nyquist_checked_against_theoretical_shape"
+  use_h5_reported_fhc_if_available: true
+  high_cut_fallback: "0.8_nyquist"
   usable_period_factor: 1.25
   usable_period_reduction_factor: 1.25
 
 baseline:
+  enabled: true
   polynomial_order: 6
   constrain_constant_and_linear_terms_to_zero: true
   constrain_polynomial_constant_term: true
   constrain_polynomial_linear_term: true
+  correction_domain: "acceleration_from_second_derivative"
 
 windows:
+  use_h5_metadata_windows: true
   names:
     - noise
     - p_wave
     - s_wave
     - coda
+  required_metadata:
+    - NoiseStart
+    - tP_rec
+    - tS_rec
+    - S_end
+    - CodaStart
+    - CodaEnd
   noise_start_definition: "max(0, tP - DS)"
   s_end_definition: "time_at_80_percent_CAV"
   s_end_cav_fraction: 0.80
   coda_end_definition: "min(t_end, tS + 3*DS)"
   coda_start_definition: "max(tS_end, tC_end - DS)"
+
+demean:
+  remove_mean_before_filter: true
+
+padding:
+  enabled: true
+  mode: "zero_pad_end"
+  n_seconds: 0.0
+  note: "Set to 0 initially unless confirmed otherwise"
+
+integration:
+  method: "cumulative_trapezoid"
+  initial_velocity: 0.0
+  initial_displacement: 0.0
+
+units:
+  acceleration_internal: "m/s2"
+  velocity_internal: "m/s"
+  displacement_internal: "m"
+
+comparison:
+  compare_against_h5_processed: true
+  metrics:
+    - rmse
+    - max_abs_error
+    - correlation
+    - relative_peak_error
+
+flc_diagnostics:
+  enabled: true
+  target_record_id: null
+  use_selected_large_case_by_default: true
+  snr_thresholds:
+    - 2.0
+    - 3.0
+    - 4.0
+  konno_ohmachi_b_values:
+    - 10
+    - 20
+    - 30
+    - 40
+    - 60
+  use_smoothed_snr_options:
+    - true
+    - false
+  crossing_rules:
+    - first_crossing_from_low_frequency
+    - first_persistent_crossing
+    - last_crossing_before_stable_band
+    - closest_crossing_to_h5_value
+  persistent_crossing:
+    min_consecutive_points: 3
+    min_bandwidth_hz: 0.02
+  taper_options:
+    - none
+    - cosine_5_percent
+    - hann
+  zero_padding_options:
+    - none
+    - next_power_of_two
+    - double_length
+  fas_normalization_options:
+    - raw_fft_amplitude
+    - amplitude_divided_by_n
+    - amplitude_times_dt
+    - one_sided_amplitude
+  window_variants:
+    use_h5_exact:
+      enabled: true
+    noise_end_variants:
+      - tP_rec
+      - tP_rec_minus_1s
+      - tP_rec_minus_2s
+    s_window_start_variants:
+      - tS_rec
+    s_window_end_variants:
+      - S_end
+      - CodaStart
+  common_flc_hypotheses:
+    test_componentwise: true
+    test_maximum_across_components: true
+    test_minimum_across_components: true
+    test_median_across_components: true
+    test_mean_across_components: true
+    test_use_same_h5_flc_all_components: true
+
+flc_multi_record_diagnostics:
+  enabled: true
+  default_n_records: 10
+  require_h5: true
+  require_raw_acc_complete: true
+  require_processed_acc_complete: true
+  prefer_processed_vel_dis_complete: true
+  require_complete_windows: true
+
+  diagnostic_rules:
+    run_current_pipeline_flc: true
+    check_h5_flatfile_consistency: true
+    check_common_h5_flc: true
+    check_fft_grid_match:
+      enabled: true
+      padding_modes:
+        - none
+        - next_power_of_two
+        - double_length
+
+  common_flc_tolerance_hz: 1.0e-6
+  grid_match_tolerance_hz: 1.0e-10
+  flatfile_h5_tolerance_hz: 5.0e-4
 
 intensity_measures:
   gravity_m_s2: 9.80665

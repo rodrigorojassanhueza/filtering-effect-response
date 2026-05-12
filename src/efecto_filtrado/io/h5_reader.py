@@ -143,13 +143,90 @@ def read_h5_signal(
     signal_row_index = int(config.get("signal_row_index", 1))
     with h5py.File(Path(path), "r") as h5:
         data = np.asarray(h5[group][dataset])
-    if data.ndim == 2 and data.shape[0] > max(time_row_index, signal_row_index):
-        return data[time_row_index, :], data[signal_row_index, :]
-    if data.ndim == 2 and data.shape[1] > max(time_row_index, signal_row_index):
-        return data[:, time_row_index], data[:, signal_row_index]
-    if data.ndim == 1:
-        return np.arange(data.shape[0], dtype=float), data
+        if (
+            data.ndim == 2
+            and data.shape[0] > max(time_row_index, signal_row_index)
+            and (data.shape[0] == 2 or data.shape[0] <= data.shape[1])
+        ):
+            return data[time_row_index, :], data[signal_row_index, :]
+        if data.ndim == 2 and data.shape[0] == 1:
+            values = data[0, :]
+            return _synthetic_time_from_metadata(h5, values.size, config), values
+        if data.ndim == 2 and data.shape[1] == 1:
+            values = data[:, 0]
+            return _synthetic_time_from_metadata(h5, values.size, config), values
+        if data.ndim == 2 and data.shape[1] > max(time_row_index, signal_row_index):
+            return data[:, time_row_index], data[:, signal_row_index]
+        if data.ndim == 1:
+            return _synthetic_time_from_metadata(h5, data.shape[0], config), data
     raise ValueError(f"Unsupported signal dataset shape for {group}/{dataset}: {data.shape}")
+
+
+def read_all_available_signals(
+    path: str | Path,
+    h5_config: dict[str, Any] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Read all configured signal datasets that exist in one H5 file."""
+    config = h5_config or {}
+    processed_group = config.get("processed_group", "Processed_data")
+    unprocessed_group = config.get("unprocessed_group", "Unprocessed_data")
+    units = config.get("signal_units_assumed", {"acc": "m/s^2", "vel": "m/s", "dis": "m"})
+    dataset_plan = [
+        ("raw", unprocessed_group, config.get("unprocessed_datasets", ["N_acc", "E_acc", "Z_acc"])),
+        (
+            "processed",
+            processed_group,
+            config.get(
+                "processed_datasets",
+                ["N_acc", "E_acc", "Z_acc", "N_vel", "E_vel", "Z_vel", "N_dis", "E_dis", "Z_dis"],
+            ),
+        ),
+    ]
+    signals: dict[str, dict[str, Any]] = {}
+    for processing_state, group, datasets in dataset_plan:
+        for dataset in datasets:
+            component, signal_type = _parse_signal_dataset_name(dataset)
+            key = f"{processing_state}_{component}_{signal_type}"
+            try:
+                time, values = read_h5_signal(path, group, dataset, h5_config=config)
+            except KeyError:
+                LOGGER.warning("Missing H5 dataset %s/%s in %s", group, dataset, path)
+                continue
+            except Exception as exc:  # noqa: BLE001 - diagnostic reads should continue.
+                LOGGER.warning("Could not read H5 dataset %s/%s in %s: %s", group, dataset, path, exc)
+                continue
+            signals[key] = {
+                "time": np.asarray(time, dtype=float),
+                "values": np.asarray(values, dtype=float),
+                "component": component,
+                "signal_type": signal_type,
+                "processing_state": processing_state,
+                "group": group,
+                "dataset": dataset,
+                "unit_assumed": units.get(signal_type, ""),
+            }
+    return signals
+
+
+def get_h5_record_summary(
+    path: str | Path,
+    h5_config: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Return normalized metadata, raw metadata and inspection summary for one H5 file."""
+    h5_path = Path(path)
+    config = h5_config or {}
+    inspection = inspect_h5_file(h5_path, h5_config=config)
+    raw_metadata = read_h5_metadata(h5_path, h5_config=config)
+    metadata = _build_normalized_metadata(h5_path, raw_metadata, inspection)
+    return {
+        "h5_path": str(h5_path),
+        "h5_filename": h5_path.name,
+        "metadata": metadata,
+        "raw_metadata": raw_metadata,
+        "inspection": inspection,
+        "warnings": _split_warning_string(inspection.get("warnings", "")),
+        "error": inspection.get("error", ""),
+    }
 
 
 def summarize_h5_structure(path: str | Path, h5_config: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -231,6 +308,13 @@ def _n_samples(h5: h5py.File, group_name: str, dataset_name: str) -> float:
     if len(shape) == 2:
         return float(max(shape))
     return float(shape[0])
+
+
+def _parse_signal_dataset_name(dataset: str) -> tuple[str, str]:
+    parts = dataset.split("_", 1)
+    if len(parts) != 2:
+        return "", dataset
+    return parts[0], parts[1]
 
 
 def _read_metadata_from_open_h5(h5: h5py.File, metadata_group: str) -> dict[str, Any]:
@@ -386,6 +470,16 @@ def _compute_dt_df(h5: h5py.File, config: dict[str, Any]) -> tuple[float, float]
     return math.nan, math.nan
 
 
+def _synthetic_time_from_metadata(h5: h5py.File, n_samples: int, config: dict[str, Any]) -> np.ndarray:
+    metadata_group = config.get("metadata_group", "metadata")
+    metadata = _read_metadata_from_open_h5(h5, metadata_group=metadata_group)
+    timing = _extract_timing(metadata, config)
+    dt = safe_float(timing.get("dt", math.nan))
+    if math.isnan(dt) or dt <= 0:
+        return np.arange(n_samples, dtype=float)
+    return np.arange(n_samples, dtype=float) * dt
+
+
 def _time_vector_from_data(data: np.ndarray, config: dict[str, Any]) -> np.ndarray:
     time_row_index = int(config.get("time_row_index", 0))
     if data.ndim == 2 and data.shape[0] > time_row_index:
@@ -397,9 +491,9 @@ def _time_vector_from_data(data: np.ndarray, config: dict[str, Any]) -> np.ndarr
 
 def _scalar_or_first(value: Any) -> Any:
     if isinstance(value, list):
-        return _clean_metadata_scalar(value[0]) if value else math.nan
+        return _scalar_or_first(value[0]) if value else math.nan
     if isinstance(value, tuple):
-        return _clean_metadata_scalar(value[0]) if value else math.nan
+        return _scalar_or_first(value[0]) if value else math.nan
     return _clean_metadata_scalar(value)
 
 
@@ -431,6 +525,65 @@ def _fill_ids_from_filename_stem(result: dict[str, Any], h5_path: Path, config: 
         result["event_id_from_metadata"] = event_id
     if _is_nan(result.get("station_id_from_metadata")):
         result["station_id_from_metadata"] = station_id
+
+
+def _build_normalized_metadata(
+    h5_path: Path,
+    raw_metadata: dict[str, Any],
+    inspection: dict[str, Any],
+) -> dict[str, Any]:
+    metadata: dict[str, Any] = {
+        "RecordID": _scalar_or_first(inspection.get("record_id_from_metadata", math.nan)),
+        "EventID": _scalar_or_first(inspection.get("event_id_from_metadata", math.nan)),
+        "StationID": _scalar_or_first(inspection.get("station_id_from_metadata", math.nan)),
+        "h5_path": str(h5_path),
+        "h5_filename": h5_path.name,
+    }
+    for key in [
+        "dt",
+        "df",
+        "f_lc_N",
+        "f_lc_E",
+        "f_lc_Z",
+        "f_hc_N",
+        "f_hc_E",
+        "f_hc_Z",
+        "tP_rec",
+        "tS_rec",
+        "S_end",
+        "NoiseStart",
+        "CodaStart",
+        "CodaEnd",
+    ]:
+        metadata[key] = _scalar_or_first(inspection.get(key, math.nan))
+
+    extra_candidates = {
+        "Mw": ["Mw", "Magnitude", "mag", "MomentMagnitude"],
+        "TectonicType": ["TectonicType", "tectonic_type", "Tect_Type"],
+        "EventLatitude_deg": ["EventLatitude_deg", "EventLatitude", "event_latitude", "ev_lat", "Lat_event"],
+        "EventLongitude_deg": ["EventLongitude_deg", "EventLongitude", "event_longitude", "ev_lon", "Lon_event"],
+        "EventDepth_km": ["EventDepth_km", "EventDepth", "event_depth", "Depth_event"],
+        "StationLatitude_deg": ["StationLatitude_deg", "StationLatitude", "station_latitude", "sta_lat", "Lat_station"],
+        "StationLongitude_deg": [
+            "StationLongitude_deg",
+            "StationLongitude",
+            "station_longitude",
+            "sta_lon",
+            "Lon_station",
+        ],
+        "StationVs30_m_s": ["StationVs30_m_s", "Vs30", "station_vs30"],
+    }
+    for output_key, candidates in extra_candidates.items():
+        metadata[output_key] = _scalar_or_first(_find_metadata_value(raw_metadata, candidates))
+
+    return metadata
+
+
+def _split_warning_string(value: Any) -> list[str]:
+    if _is_nan(value):
+        return []
+    text = str(value).strip()
+    return [item.strip() for item in text.split(";") if item.strip()]
 
 
 def _basename(key: str) -> str:

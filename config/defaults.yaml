@@ -99,6 +99,44 @@ h5:
       - HighFrec_Filter_Hz_
       - high_cut_frequency
 
+diagnostics:
+  single_record_output_dir_name: h5_single_record_diagnostics
+  minimum_samples_for_time_series: 2
+  signal_units_assumed:
+    acc: "m/s^2"
+    vel: "m/s"
+    dis: "m"
+  metadata_comparison:
+    numeric_absolute_tolerance: 1.0e-6
+    numeric_relative_tolerance: 1.0e-3
+  window_markers:
+    - NoiseStart
+    - tP_rec
+    - tS_rec
+    - S_end
+    - CodaStart
+    - CodaEnd
+  plotting:
+    figure_width_in: 11
+    panel_height_in: 2.6
+    dpi: 180
+    raw_line_width: 0.8
+    processed_line_width: 0.9
+    window_line_width: 0.8
+
+h5_signal_availability:
+  min_samples_valid_timeseries: 10
+  output_summary_csv: h5_signal_availability_summary.csv
+  report_path: h5_inspection/h5_signal_availability_report.md
+  large_case_alternatives_csv: selection/large_case_alternatives_with_complete_signals.csv
+  auto_update_selected_large_case: true
+  reference_record_ids:
+    - chRID000222
+
+bastias_single_processing:
+  output_dir_name: bastias_single_record_processing
+  min_samples_valid_h5_processed: 10
+
 outputs:
   run_configs_dir_name: run_configs
   flatfile_inventory_report: inventory/flatfile_inventory_summary.md

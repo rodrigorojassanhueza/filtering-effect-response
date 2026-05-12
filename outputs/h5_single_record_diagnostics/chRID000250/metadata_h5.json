@@ -1,0 +1,215 @@
+{
+  "h5_path": "F:\\GM_DB_CL_2024\\Project--an-extended-and-updated-strong-ground-motion-database-for-the-chilean-subduction-earthquakes--V2\\data\\Records\\20100311145529_QF01.h5",
+  "h5_filename": "20100311145529_QF01.h5",
+  "metadata": {
+    "RecordID": "20100311145529_QF01",
+    "EventID": "20100311145529",
+    "StationID": "QF01",
+    "h5_path": "F:\\GM_DB_CL_2024\\Project--an-extended-and-updated-strong-ground-motion-database-for-the-chilean-subduction-earthquakes--V2\\data\\Records\\20100311145529_QF01.h5",
+    "h5_filename": "20100311145529_QF01.h5",
+    "dt": 0.01,
+    "df": 100.0,
+    "f_lc_N": 0.3173828125,
+    "f_lc_E": 0.3173828125,
+    "f_lc_Z": 0.3173828125,
+    "f_hc_N": 47.5,
+    "f_hc_E": 47.5,
+    "f_hc_Z": 47.5,
+    "tP_rec": 94.77,
+    "tS_rec": 127.79000091552734,
+    "S_end": 183.13,
+    "NoiseStart": 39.43000091552736,
+    "CodaStart": 238.46999908447265,
+    "CodaEnd": 293.8099981689453,
+    "Mw": null,
+    "TectonicType": null,
+    "EventLatitude_deg": null,
+    "EventLongitude_deg": null,
+    "EventDepth_km": null,
+    "StationLatitude_deg": null,
+    "StationLongitude_deg": null,
+    "StationVs30_m_s": null,
+    "_diagnostics_config": {
+      "single_record_output_dir_name": "h5_single_record_diagnostics",
+      "minimum_samples_for_time_series": 2,
+      "signal_units_assumed": {
+        "acc": "m/s^2",
+        "vel": "m/s",
+        "dis": "m"
+      },
+      "metadata_comparison": {
+        "numeric_absolute_tolerance": 1e-06,
+        "numeric_relative_tolerance": 0.001
+      },
+      "window_markers": [
+        "NoiseStart",
+        "tP_rec",
+        "tS_rec",
+        "S_end",
+        "CodaStart",
+        "CodaEnd"
+      ],
+      "plotting": {
+        "figure_width_in": 11,
+        "panel_height_in": 2.6,
+        "dpi": 180,
+        "raw_line_width": 0.8,
+        "processed_line_width": 0.9,
+        "window_line_width": 0.8
+      }
+    },
+    "_component_labels": [
+      "N",
+      "E",
+      "Z"
+    ]
+  },
+  "raw_metadata": {
+    "metadata/event/EventID_XS": [
+      [
+        "20100311_145529_70MW_-71_802_-34_2937_24_4KM"
+      ]
+    ],
+    "metadata/event/UTC_event": [
+      [
+        "11-Mar-2010 14:55:29"
+      ]
+    ],
+    "metadata/record/CodaEnd": [
+      293.8099981689453
+    ],
+    "metadata/record/CodaStart": [
+      238.46999908447265
+    ],
+    "metadata/record/Dtot": [
+      359.83
+    ],
+    "metadata/record/IfProcessed_Rec": [
+      [
+        "Y"
+      ]
+    ],
+    "metadata/record/NoiseStart": [
+      39.43000091552736
+    ],
+    "metadata/record/P_duration": [
+      33.02000091552733
+    ],
+    "metadata/record/RecordID": [
+      [
+        "20100311145529_QF01"
+      ]
+    ],
+    "metadata/record/Repi": [
+      208.9212057888278
+    ],
+    "metadata/record/Rhyp": [
+      210.3412233211972
+    ],
+    "metadata/record/S_duration": [
+      55.33999908447265
+    ],
+    "metadata/record/S_end": [
+      183.13
+    ],
+    "metadata/record/Sta_Name": [
+      [
+        "QF01"
+      ]
+    ],
+    "metadata/record/UTC_record_E": [
+      [
+        "11-Mar-2010 14:55:29"
+      ]
+    ],
+    "metadata/record/UTC_record_N": [
+      [
+        "11-Mar-2010 14:55:29"
+      ]
+    ],
+    "metadata/record/UTC_record_Z": [
+      [
+        "11-Mar-2010 14:55:29"
+      ]
+    ],
+    "metadata/record/df": [
+      100.0
+    ],
+    "metadata/record/dt": [
+      0.01
+    ],
+    "metadata/record/f_hc_E": [
+      47.5
+    ],
+    "metadata/record/f_hc_N": [
+      47.5
+    ],
+    "metadata/record/f_hc_Z": [
+      47.5
+    ],
+    "metadata/record/f_lc_E": [
+      0.3173828125
+    ],
+    "metadata/record/f_lc_N": [
+      0.3173828125
+    ],
+    "metadata/record/f_lc_Z": [
+      0.3173828125
+    ],
+    "metadata/record/freq_band_snr3_E": [
+      49.98779296875
+    ],
+    "metadata/record/freq_band_snr3_N": [
+      49.98779296875
+    ],
+    "metadata/record/freq_band_snr3_Z": [
+      49.98779296875
+    ],
+    "metadata/record/tP_rec": [
+      94.77
+    ],
+    "metadata/record/tS_rec": [
+      127.79000091552734
+    ],
+    "metadata/station/Sta_Name": [
+      [
+        "QF01"
+      ]
+    ]
+  },
+  "inspection": {
+    "h5_path": "F:\\GM_DB_CL_2024\\Project--an-extended-and-updated-strong-ground-motion-database-for-the-chilean-subduction-earthquakes--V2\\data\\Records\\20100311145529_QF01.h5",
+    "h5_filename": "20100311145529_QF01.h5",
+    "groups": "Processed_data;Unprocessed_data;metadata",
+    "has_processed_data": true,
+    "has_unprocessed_data": true,
+    "has_metadata": true,
+    "record_id_from_metadata": "20100311145529_QF01",
+    "event_id_from_metadata": "20100311145529",
+    "station_id_from_metadata": "QF01",
+    "dt": 0.01,
+    "df": 100.0,
+    "available_unprocessed_components": "E_acc;N_acc;Z_acc",
+    "available_processed_components": "E_acc;E_dis;E_vel;N_acc;N_dis;N_vel;Z_acc;Z_dis;Z_vel",
+    "n_samples_unprocessed_N": 35984.0,
+    "n_samples_processed_N": 25604.0,
+    "f_lc_N": 0.3173828125,
+    "f_lc_E": 0.3173828125,
+    "f_lc_Z": 0.3173828125,
+    "f_hc_N": 47.5,
+    "f_hc_E": 47.5,
+    "f_hc_Z": 47.5,
+    "tP_rec": 94.77,
+    "tS_rec": 127.79000091552734,
+    "S_end": 183.13,
+    "NoiseStart": 39.43000091552736,
+    "CodaStart": 238.46999908447265,
+    "CodaEnd": 293.8099981689453,
+    "file_size_bytes": 5473132,
+    "modified_time": "2025-11-10T20:34:32",
+    "warnings": "",
+    "error": ""
+  },
+  "warnings": [],
+  "error": ""
+}

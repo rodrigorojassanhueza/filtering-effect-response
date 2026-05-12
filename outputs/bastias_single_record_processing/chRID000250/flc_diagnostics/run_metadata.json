@@ -1,0 +1,63 @@
+{
+  "run_datetime_utc": "2026-05-12T16:29:07.103760+00:00",
+  "script": "08_diagnose_flc_selection.py",
+  "user": "rodr_",
+  "system": "Windows-11-10.0.26200-SP0",
+  "hostname": "L5_RRS",
+  "python_version": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+  "project_root": "G:/Mi unidad/Investigación_PH/efecto_filtrado_respuesta",
+  "outputs_dir": "G:/Mi unidad/Investigación_PH/efecto_filtrado_respuesta/outputs",
+  "records_processed_or_inspected": 1,
+  "input_files": [
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\config\\paths.yaml",
+      "size_bytes": 1425,
+      "modified_time_utc": "2026-05-12T14:02:23.508000+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\config\\processing_bastias.yaml",
+      "size_bytes": 3585,
+      "modified_time_utc": "2026-05-12T16:06:37.949000+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\config\\selection.yaml",
+      "size_bytes": 516,
+      "modified_time_utc": "2026-05-12T14:04:53.712000+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\config\\defaults.yaml",
+      "size_bytes": 3127,
+      "modified_time_utc": "2026-05-12T15:43:16.724000+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\config\\structural_response.yaml",
+      "size_bytes": 259,
+      "modified_time_utc": "2026-05-12T14:02:23.529000+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\config\\logging.yaml",
+      "size_bytes": 369,
+      "modified_time_utc": "2026-05-12T14:02:23.535000+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\data_index\\master_record_index.csv",
+      "size_bytes": 23021715,
+      "modified_time_utc": "2026-05-12T14:33:09.776000+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\data_index\\selected_large_case.csv",
+      "size_bytes": 1327,
+      "modified_time_utc": "2026-05-12T15:13:15.274000+00:00"
+    },
+    {
+      "path": "F:\\GM_DB_CL_2024\\Project--an-extended-and-updated-strong-ground-motion-database-for-the-chilean-subduction-earthquakes--V2\\data\\Records\\20100311145529_QF01.h5",
+      "size_bytes": 5473132,
+      "modified_time_utc": "2025-11-10T23:34:32+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\outputs\\bastias_single_record_processing\\chRID000250\\selected_filters.csv",
+      "size_bytes": 252,
+      "modified_time_utc": "2026-05-12T15:48:53.065000+00:00"
+    }
+  ]
+}
