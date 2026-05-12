@@ -1,0 +1,16 @@
+name: efecto_filtrado
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - scipy
+  - pandas
+  - matplotlib
+  - h5py
+  - pyyaml
+  - tqdm
+  - openpyxl
+  - ipykernel
+  - jupyter
+  - pytest

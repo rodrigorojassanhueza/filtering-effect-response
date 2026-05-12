@@ -1,0 +1,15 @@
+project_root: "G:/Mi unidad/Investigación_PH/efecto_filtrado_respuesta"
+
+source_dataset_root: "F:/GM_DB_CL_2024/Project--an-extended-and-updated-strong-ground-motion-database-for-the-chilean-subduction-earthquakes--V2"
+source_data_dir: "F:/GM_DB_CL_2024/Project--an-extended-and-updated-strong-ground-motion-database-for-the-chilean-subduction-earthquakes--V2/data"
+source_records_dir: "F:/GM_DB_CL_2024/Project--an-extended-and-updated-strong-ground-motion-database-for-the-chilean-subduction-earthquakes--V2/data/Records"
+
+events_flatfile: "F:/GM_DB_CL_2024/Project--an-extended-and-updated-strong-ground-motion-database-for-the-chilean-subduction-earthquakes--V2/data/Flatfile_chileanEvents_v11.csv"
+records_flatfile: "F:/GM_DB_CL_2024/Project--an-extended-and-updated-strong-ground-motion-database-for-the-chilean-subduction-earthquakes--V2/data/Flatfile_chileanRecord_v8.csv"
+stations_flatfile: "F:/GM_DB_CL_2024/Project--an-extended-and-updated-strong-ground-motion-database-for-the-chilean-subduction-earthquakes--V2/data/Flatfile_chileanSiteStation_v7.csv"
+rename_file: "F:/GM_DB_CL_2024/Project--an-extended-and-updated-strong-ground-motion-database-for-the-chilean-subduction-earthquakes--V2/data/RenameFiles.xlsx"
+
+outputs_dir: "G:/Mi unidad/Investigación_PH/efecto_filtrado_respuesta/outputs"
+data_index_dir: "G:/Mi unidad/Investigación_PH/efecto_filtrado_respuesta/data_index"
+
+source_dataset_read_only: true

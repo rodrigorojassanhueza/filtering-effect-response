@@ -1,0 +1,113 @@
+flatfiles:
+  missing_value_code: -999
+  vector_columns:
+    - LowFrec_Filter_Hz_
+    - HighFrec_Filter_Hz_
+    - Tn
+    - PSa_g_N
+    - PSa_g_E
+    - PSa_g_Z
+    - PSa_RotD00
+    - PSa_RotD50
+    - PSa_RotD100
+    - AzimutPSa_D100
+  component_labels:
+    - N
+    - E
+    - Z
+
+h5:
+  expected_groups:
+    - Processed_data
+    - Unprocessed_data
+    - metadata
+  signal_dataset_shape: "(2, n)"
+  time_row_index: 0
+  signal_row_index: 1
+  processed_group: Processed_data
+  unprocessed_group: Unprocessed_data
+  metadata_group: metadata
+  filename_event_station_separator: "_"
+  processed_datasets:
+    - N_acc
+    - E_acc
+    - Z_acc
+    - N_vel
+    - E_vel
+    - Z_vel
+    - N_dis
+    - E_dis
+    - Z_dis
+  unprocessed_datasets:
+    - N_acc
+    - E_acc
+    - Z_acc
+  id_metadata_keys:
+    record:
+      - RecordID
+      - record_id
+      - recordId
+      - id
+    event:
+      - EventID
+      - event_id
+      - eventId
+      - id
+    station:
+      - StationID
+      - station_id
+      - stationId
+      - id
+  timing_metadata_keys:
+    dt:
+      - dt
+      - DeltaT
+      - delta_t
+    df:
+      - df
+      - DeltaF
+      - delta_f
+    tP_rec:
+      - tP_rec
+      - tP
+      - P_arrival
+    tS_rec:
+      - tS_rec
+      - tS
+      - S_arrival
+    S_end:
+      - S_end
+      - tS_end
+    NoiseStart:
+      - NoiseStart
+      - noise_start
+    CodaStart:
+      - CodaStart
+      - coda_start
+    CodaEnd:
+      - CodaEnd
+      - coda_end
+  filter_metadata_keys:
+    f_lc:
+      - f_lc
+      - flc
+      - LowFrec_Filter_Hz_
+      - low_cut_frequency
+    f_hc:
+      - f_hc
+      - fhc
+      - HighFrec_Filter_Hz_
+      - high_cut_frequency
+
+outputs:
+  run_configs_dir_name: run_configs
+  flatfile_inventory_report: inventory/flatfile_inventory_summary.md
+  h5_inspection_report: h5_inspection/h5_inspection_summary.md
+  master_index_report: inventory/master_record_index_summary.md
+  selection_report: selection/selection_report.md
+
+data_index:
+  h5_file_index: h5_file_index.csv
+  master_record_index: master_record_index.csv
+  selected_large_case: selected_large_case.csv
+  selected_pilot_100: selected_pilot_100.csv

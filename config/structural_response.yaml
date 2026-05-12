@@ -1,0 +1,20 @@
+structural_response:
+  periods_sec:
+    - 0.1
+    - 0.2
+    - 0.5
+    - 1.0
+    - 2.0
+    - 3.0
+  damping_ratios:
+    - 0.05
+  inelastic_R_values:
+    - 1
+    - 2
+    - 4
+    - 6
+  ductility_targets:
+    - 1
+    - 2
+    - 4
+  post_yield_stiffness_ratio: 0.03

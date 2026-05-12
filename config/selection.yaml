@@ -1,0 +1,29 @@
+large_case:
+  min_mw: 7.5
+  large_case_min_mw: 7.5
+  prefer_tectonic_types:
+    - Interface
+    - Inslab
+  preferred_tectonic_types:
+    - Interface
+    - Inslab
+  require_h5: true
+  prefer_low_flc: true
+  prefer_long_usable_period: true
+
+pilot_100:
+  n_records: 100
+  pilot_n_records: 100
+  min_mw: 7.0
+  pilot_min_mw: 7.0
+  require_h5: true
+  stratification_bins: 4
+  random_state: 42
+  stratify_by:
+    - Mw
+    - Rrup_km_
+    - TectonicType
+  stratification_variables:
+    - Mw
+    - Rrup_km_
+    - TectonicType
