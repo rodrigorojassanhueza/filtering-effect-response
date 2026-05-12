@@ -245,6 +245,108 @@ flc_causal_diagnostics:
       - 5
       - 10
 
+integrated_processing_audit:
+  enabled: true
+  default_n_records: 5
+
+  record_selection:
+    source_files:
+      - outputs/flc_causal_diagnostics/flc_discrepancy_classification.csv
+      - outputs/flc_multi_record_diagnostics/flc_multi_record_summary.csv
+      - data_index/selected_pilot_100.csv
+    representative_cases:
+      include_largest_recomputed_below_h5: true
+      include_largest_recomputed_above_h5: true
+      include_near_match: true
+      include_common_flc_case: true
+      include_invalid_or_partial_window_case: true
+      include_chRID000098_if_available: true
+      include_chRID000250_if_available: true
+
+  windows:
+    compare_h5_windows_to_bm16_reconstructed: true
+    recompute_s_end_from_80_percent_cav: true
+    check_window_endpoint_policies:
+      - python_exclusive
+      - matlab_inclusive
+
+  fas:
+    nfft_modes:
+      - window_length
+      - next_power_of_two
+      - double_length
+    normalization_modes:
+      - raw_fft_amplitude
+      - amplitude_divided_by_n
+      - amplitude_times_dt
+      - one_sided_amplitude
+    taper_options:
+      - none
+      - cosine_5_percent
+      - hann
+
+  snr:
+    threshold: 3.0
+    konno_b_values:
+      - 10
+      - 20
+      - 30
+      - 40
+      - 60
+    smoothing_methods:
+      - smooth_ratio
+      - ratio_of_smoothed_fas
+    crossing_rules:
+      - first_crossing
+      - first_persistent_crossing
+      - first_stable_band
+      - closest_crossing_to_h5
+    persistent_crossing:
+      min_consecutive_points: 3
+      min_bandwidth_hz: 0.02
+
+  matlab_compatibility:
+    enabled: true
+    nfft_mode: next_power_of_two
+    endpoint_policy: matlab_inclusive
+    fft_normalization: raw_fft_amplitude
+    smoothing_method: ratio_of_smoothed_fas
+    konno_b: 20
+    crossing_rule: first_persistent_crossing
+
+  filter_transfer:
+    enabled: true
+    compare_empirical_transfer_to_butterworth: true
+    min_frequency_hz: 0.005
+    max_frequency_hz: 100.0
+
+  baseline:
+    enabled: true
+    polynomial_order: 6
+    compare_time_origin_options:
+      - record_start
+      - window_start
+      - zero_based
+      - centered
+    constrain_constant_and_linear_terms_to_zero: true
+
+  impact:
+    compare_processing_modes:
+      - h5_processed
+      - reprocess_with_h5_flc
+      - reprocess_with_recomputed_flc
+      - reprocess_with_best_snr_variant
+      - reprocess_with_matlab_compatibility
+    metrics:
+      - rmse
+      - mae
+      - correlation
+      - relative_peak_error
+      - final_displacement_difference
+      - pgd_difference
+      - pgv_difference
+      - pga_difference
+
 intensity_measures:
   gravity_m_s2: 9.80665
   pga_output_unit: g

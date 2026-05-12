@@ -38,6 +38,7 @@ python scripts/08_diagnose_flc_selection.py
 python scripts/09_diagnose_flc_multi_record.py --n-records 10
 python scripts/10_diagnose_flc_causal_factors.py --n-records 10
 python scripts/11_build_flc_visual_casebook.py
+python scripts/11_run_integrated_processing_audit.py --n-records 5
 ```
 
 Cada script acepta rutas alternativas de configuracion:
@@ -61,6 +62,8 @@ La auditoria multi-registro de `f_lc` guarda tablas, figuras y configuracion efe
 El diagnostico causal de `f_lc` guarda ablation studies, metricas de impacto, figuras y configuracion efectiva en `outputs/flc_causal_diagnostics/`.
 
 El casebook visual de discrepancias `f_lc` guarda figuras por registro/componente, tablas locales y un reporte integrador en `outputs/flc_visual_casebook/`.
+
+La auditoria integrada de procesamiento guarda reportes por registro, auditorias por componente y resumen agregado en `outputs/integrated_processing_audit/`.
 
 El diccionario completo de parametros esta en `docs/parameter_dictionary.md`.
 
