@@ -36,6 +36,7 @@ python scripts/06_audit_h5_signal_availability.py
 python scripts/07_process_single_h5_bastias.py
 python scripts/08_diagnose_flc_selection.py
 python scripts/09_diagnose_flc_multi_record.py --n-records 10
+python scripts/10_diagnose_flc_causal_factors.py --n-records 10
 ```
 
 Cada script acepta rutas alternativas de configuracion:
@@ -56,6 +57,8 @@ El procesamiento y diagnostico `f_lc` de un registro guardan su configuracion ef
 
 La auditoria multi-registro de `f_lc` guarda tablas, figuras y configuracion efectiva en `outputs/flc_multi_record_diagnostics/`.
 
+El diagnostico causal de `f_lc` guarda ablation studies, metricas de impacto, figuras y configuracion efectiva en `outputs/flc_causal_diagnostics/`.
+
 El diccionario completo de parametros esta en `docs/parameter_dictionary.md`.
 
 ## Regla de solo lectura
@@ -65,6 +68,7 @@ La base original se trata como solo lectura. Los scripts leen desde `source_data
 ## Proximos hitos
 
 - Ajuste metodologico informado del procesamiento Bastias/BM16 para un registro, si el diagnostico `f_lc` lo justifica.
+- Decision explicita entre mantener solo el modo actual o agregar un modo configurable alternativo de seleccion/reporte `f_lc`.
 - Batch de 100 registros.
 - Espectros de respuesta y RotD.
 - Analisis tipo Damiani.

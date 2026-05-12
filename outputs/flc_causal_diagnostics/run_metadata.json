@@ -1,0 +1,48 @@
+{
+  "run_datetime_utc": "2026-05-12T18:58:25.748627+00:00",
+  "script": "10_diagnose_flc_causal_factors.py",
+  "user": "rodr_",
+  "system": "Windows-11-10.0.26200-SP0",
+  "hostname": "L5_RRS",
+  "python_version": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+  "project_root": "G:/Mi unidad/Investigación_PH/efecto_filtrado_respuesta",
+  "outputs_dir": "G:/Mi unidad/Investigación_PH/efecto_filtrado_respuesta/outputs",
+  "records_processed_or_inspected": 10,
+  "input_files": [
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\config\\paths.yaml",
+      "size_bytes": 1425,
+      "modified_time_utc": "2026-05-12T14:02:23.508000+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\config\\processing_bastias.yaml",
+      "size_bytes": 5874,
+      "modified_time_utc": "2026-05-12T18:38:22.979000+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\config\\selection.yaml",
+      "size_bytes": 516,
+      "modified_time_utc": "2026-05-12T14:04:53.712000+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\config\\defaults.yaml",
+      "size_bytes": 3127,
+      "modified_time_utc": "2026-05-12T15:43:16.724000+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\config\\structural_response.yaml",
+      "size_bytes": 259,
+      "modified_time_utc": "2026-05-12T14:02:23.529000+00:00"
+    },
+    {
+      "path": "G:\\Mi unidad\\Investigación_PH\\efecto_filtrado_respuesta\\config\\logging.yaml",
+      "size_bytes": 369,
+      "modified_time_utc": "2026-05-12T14:02:23.535000+00:00"
+    },
+    {
+      "path": "outputs\\flc_multi_record_diagnostics\\selected_records_for_flc_diagnostics.csv",
+      "size_bytes": 4820,
+      "modified_time_utc": "2026-05-12T16:59:21.810000+00:00"
+    }
+  ]
+}

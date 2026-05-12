@@ -252,6 +252,159 @@ def plot_flc_h5_flatfile_consistency(
     _save(fig, output_png, output_pdf)
 
 
+def plot_snr_at_h5_flc_by_component(
+    snr_curves: pd.DataFrame,
+    snr_at_h5: pd.DataFrame,
+    output_png: str | Path,
+    output_pdf: str | Path,
+) -> None:
+    """Plot reconstructed SNR curves with H5/current crossing markers."""
+    fig, axes = plt.subplots(3, 1, figsize=(11, 8), sharex=True, constrained_layout=True)
+    fig.suptitle("SNR reconstruido en f_lc H5")
+    for ax, component in zip(axes, ["N", "E", "Z"], strict=True):
+        subset = snr_curves[snr_curves["component"] == component]
+        for record_id, group in subset.groupby("RecordID"):
+            ax.semilogx(group["frequency_hz"], group["snr"], alpha=0.35, linewidth=0.8, label=str(record_id))
+        markers = snr_at_h5[snr_at_h5["component"] == component]
+        for _, row in markers.iterrows():
+            _axvline_if_finite(ax, row.get("flc_h5"), "f_lc H5", "tab:red", alpha=0.25)
+            _axvline_if_finite(ax, row.get("first_crossing"), "primer cruce", "tab:green", alpha=0.2)
+            _axvline_if_finite(ax, row.get("first_persistent_crossing"), "cruce persistente", "tab:purple", alpha=0.2)
+        ax.axhline(3.0, color="black", linestyle=":", linewidth=0.9)
+        ax.set_ylabel("SNR")
+        ax.set_title(f"Componente {component}")
+        ax.grid(True, which="both", alpha=0.25)
+    axes[-1].set_xlabel("Frecuencia (Hz)")
+    _deduplicate_legend(axes[0])
+    _save(fig, output_png, output_pdf)
+
+
+def plot_implied_threshold_distribution(
+    implied_thresholds: pd.DataFrame,
+    output_png: str | Path,
+    output_pdf: str | Path,
+) -> None:
+    """Plot distribution of SNR(f_lc H5)."""
+    values = pd.to_numeric(implied_thresholds.get("implied_threshold"), errors="coerce").dropna()
+    fig, ax = plt.subplots(figsize=(8, 5), constrained_layout=True)
+    if not values.empty:
+        ax.hist(values, bins=min(12, max(4, len(values))), color="tab:blue", alpha=0.75)
+    ax.axvline(3.0, color="black", linestyle="--", label="SNR=3")
+    ax.set_xlabel("SNR en f_lc H5")
+    ax.set_ylabel("Conteo")
+    ax.set_title("Umbral implicito en f_lc H5")
+    ax.legend(loc="best")
+    ax.grid(True, axis="y", alpha=0.25)
+    _save(fig, output_png, output_pdf)
+
+
+def plot_ablation_improvement_by_factor(
+    factor_importance: pd.DataFrame,
+    output_png: str | Path,
+    output_pdf: str | Path,
+) -> None:
+    """Plot mean ablation improvement by changed factor."""
+    fig, ax = plt.subplots(figsize=(9, 5), constrained_layout=True)
+    if not factor_importance.empty:
+        table = factor_importance.copy()
+        table["mean_improvement_fraction"] = pd.to_numeric(table["mean_improvement_fraction"], errors="coerce")
+        ax.bar(table["factor_changed"].astype(str), table["mean_improvement_fraction"], color="tab:blue", alpha=0.8)
+    ax.axhline(0.0, color="black", linewidth=0.8)
+    ax.set_ylabel("Mejora media relativa")
+    ax.set_title("Mejora promedio por factor de ablation")
+    ax.tick_params(axis="x", rotation=35)
+    ax.grid(True, axis="y", alpha=0.25)
+    _save(fig, output_png, output_pdf)
+
+
+def plot_best_variant_matches(
+    best_variants: pd.DataFrame,
+    output_png: str | Path,
+    output_pdf: str | Path,
+) -> None:
+    """Plot number of best cases by variant label."""
+    counts = best_variants["variant_label"].value_counts() if "variant_label" in best_variants else pd.Series(dtype=int)
+    fig, ax = plt.subplots(figsize=(9, 5), constrained_layout=True)
+    if not counts.empty:
+        ax.bar(counts.index.astype(str), counts.values, color="tab:orange", alpha=0.85)
+    ax.set_ylabel("Casos donde es mejor variante")
+    ax.set_title("Mejor variante por registro/componente")
+    ax.tick_params(axis="x", rotation=35)
+    ax.grid(True, axis="y", alpha=0.25)
+    _save(fig, output_png, output_pdf)
+
+
+def plot_usable_period_impact(
+    usable_period: pd.DataFrame,
+    output_png: str | Path,
+    output_pdf: str | Path,
+) -> None:
+    """Plot usable period H5 vs recomputed."""
+    fig, ax = plt.subplots(figsize=(7, 6), constrained_layout=True)
+    x = pd.to_numeric(usable_period.get("Tusable_h5"), errors="coerce")
+    y = pd.to_numeric(usable_period.get("Tusable_recomputed"), errors="coerce")
+    mask = x.notna() & y.notna() & (x > 0) & (y > 0)
+    if mask.any():
+        ax.scatter(x[mask], y[mask], alpha=0.75)
+        lower = min(x[mask].min(), y[mask].min()) * 0.8
+        upper = max(x[mask].max(), y[mask].max()) * 1.2
+        ax.plot([lower, upper], [lower, upper], color="black", linestyle="--", linewidth=0.9)
+    ax.set_xlabel("Tusable H5 (s)")
+    ax.set_ylabel("Tusable recalculado (s)")
+    ax.set_title("Impacto en periodo usable")
+    ax.grid(True, alpha=0.25)
+    _save(fig, output_png, output_pdf)
+
+
+def plot_filter_gain_impact_examples(
+    filter_gain: pd.DataFrame,
+    output_png: str | Path,
+    output_pdf: str | Path,
+) -> None:
+    """Plot filter gain differences for representative cases."""
+    from efecto_filtrado.processing.filters import butterworth_bandpass_gain
+
+    examples = filter_gain.dropna(subset=["flc_a", "flc_b", "fhc"]).head(3)
+    fig, ax = plt.subplots(figsize=(9, 5), constrained_layout=True)
+    freq = np.logspace(-2, 2, 600)
+    for _, row in examples.iterrows():
+        gain_a = butterworth_bandpass_gain(freq, row["flc_a"], row["fhc"], order=int(row["order"]))
+        gain_b = butterworth_bandpass_gain(freq, row["flc_b"], row["fhc"], order=int(row["order"]))
+        label = f"{row.get('RecordID', '')}-{row.get('component', '')}-{row.get('variant_label', '')}"
+        ax.semilogx(freq, gain_b - gain_a, label=label)
+    ax.axhline(0.0, color="black", linewidth=0.8)
+    ax.set_xlabel("Frecuencia (Hz)")
+    ax.set_ylabel("Ganancia variante - H5")
+    ax.set_title("Ejemplos de impacto en ganancia del filtro")
+    ax.grid(True, which="both", alpha=0.25)
+    ax.legend(loc="best", fontsize="small")
+    _save(fig, output_png, output_pdf)
+
+
+def plot_signal_impact_examples(
+    signal_examples: dict[str, dict[str, Any]],
+    output_png: str | Path,
+    output_pdf: str | Path,
+) -> None:
+    """Plot H5-reported-filter vs recomputed-filter signal examples."""
+    fig, axes = plt.subplots(3, 1, figsize=(11, 8), sharex=True, constrained_layout=True)
+    fig.suptitle("Ejemplo de impacto en senales por f_lc")
+    for ax, signal_type in zip(axes, ["acc", "vel", "dis"], strict=True):
+        for label, example in signal_examples.items():
+            time = example.get("time", np.array([]))
+            ref = example.get("reference", {}).get(signal_type, np.array([]))
+            cand = example.get("candidate", {}).get(signal_type, np.array([]))
+            if len(time) and len(ref):
+                ax.plot(time, ref, color="black", alpha=0.65, linewidth=0.8, label=f"{label} H5" if signal_type == "acc" else None)
+            if len(time) and len(cand):
+                ax.plot(time, cand, alpha=0.65, linewidth=0.8, label=f"{label} recomputed" if signal_type == "acc" else None)
+        ax.set_ylabel(signal_type)
+        ax.grid(True, alpha=0.25)
+    axes[-1].set_xlabel("Tiempo (s)")
+    _deduplicate_legend(axes[0])
+    _save(fig, output_png, output_pdf)
+
+
 def _reference(reference_values: pd.DataFrame, component: str, source: str) -> float:
     rows = reference_values[(reference_values["component"] == component) & (reference_values["source"] == source)]
     if rows.empty:
@@ -276,3 +429,13 @@ def _save(fig, output_png: str | Path, output_pdf: str | Path) -> None:
     fig.savefig(png, dpi=180)
     fig.savefig(pdf)
     plt.close(fig)
+
+
+def _deduplicate_legend(ax) -> None:
+    handles, labels = ax.get_legend_handles_labels()
+    seen = {}
+    for handle, label in zip(handles, labels, strict=False):
+        if label and label not in seen:
+            seen[label] = handle
+    if seen:
+        ax.legend(seen.values(), seen.keys(), loc="best", fontsize="small")

@@ -161,6 +161,90 @@ flc_multi_record_diagnostics:
   grid_match_tolerance_hz: 1.0e-10
   flatfile_h5_tolerance_hz: 5.0e-4
 
+flc_causal_diagnostics:
+  enabled: true
+  default_n_records: 10
+
+  use_records_from:
+    - outputs/flc_multi_record_diagnostics/selected_records_for_flc_diagnostics.csv
+
+  snr_at_h5:
+    enabled: true
+    interpolate_to_h5_flc: true
+
+  implied_threshold:
+    enabled: true
+
+  ablation:
+    enabled: true
+    baseline_variant: "current_pipeline"
+    design: "one_factor_at_a_time_plus_matlab"
+
+    nfft_modes:
+      - window_length
+      - next_power_of_two
+      - double_length
+
+    endpoint_policies:
+      - python_exclusive
+      - matlab_inclusive
+
+    snr_construction:
+      - smooth_ratio
+      - ratio_of_smoothed_fas
+
+    konno_b_values:
+      - 10
+      - 20
+      - 30
+      - 40
+      - 60
+
+    taper_options:
+      - none
+      - cosine_5_percent
+
+    fas_normalization:
+      - raw_fft_amplitude
+      - amplitude_divided_by_n
+      - one_sided_amplitude
+
+    crossing_rules:
+      - first_crossing
+      - first_persistent_crossing
+
+    persistent_crossing:
+      min_consecutive_points: 3
+      min_bandwidth_hz: 0.02
+
+  matlab_compatibility_variant:
+    enabled: true
+    nfft_mode: "next_power_of_two"
+    endpoint_policy: "matlab_inclusive"
+    fft_normalization: "raw_fft_amplitude"
+    snr_construction: "ratio_of_smoothed_fas"
+    konno_b: 20
+    crossing_rule: "first_persistent_crossing"
+
+  impact_metrics:
+    enabled: true
+    compare_filters:
+      - h5_reported
+      - snr_recomputed
+      - best_ablation_variant
+      - matlab_compatibility_variant
+
+    compute_usable_period_difference: true
+    compute_filter_gain_difference: true
+    compute_signal_difference: true
+
+    periods_for_gain_check_sec:
+      - 1
+      - 2
+      - 3
+      - 5
+      - 10
+
 intensity_measures:
   gravity_m_s2: 9.80665
   pga_output_unit: g
