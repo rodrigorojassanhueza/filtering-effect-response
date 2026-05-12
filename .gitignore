@@ -14,13 +14,21 @@ build/
 dist/
 
 # Local/generated outputs
-outputs/**/*.log
-outputs/run_configs/**/effective_config.yaml
-outputs/run_configs/**/run_metadata.json
-outputs/inventory/*.md
-outputs/h5_inspection/*.md
-outputs/selection/*.md
+outputs/
 data_index/*.csv
+data_index/*.json
+data_index/*.parquet
+data_index/*.xlsx
+
+# Large/generated scientific data artifacts
+*.h5
+*.hdf5
+*.hdf
+*.npz
+
+# Generated synchronization reports
+codes/rename_sync_*.csv
+codes/rename_sync_*.json
 
 # OS/editor
 .DS_Store
