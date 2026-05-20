@@ -34,3 +34,10 @@ codes/rename_sync_*.json
 .DS_Store
 Thumbs.db
 .vscode/
+
+AGENTS.override.md
+.codex/
+.claude/
+.agents/
+credenciales/
+secrets/

@@ -1,0 +1,8 @@
+scripts/19_*
+scripts/20_*
+patch_*.py
+test_nj.py
+outputs/ históricos
+outputs/database_replication_comparison/
+outputs/flc_*
+outputs/trace_scope_audit/
