@@ -76,7 +76,7 @@ Los valores modificables se editan en `config/`, no dentro del codigo fuente. La
   - `processing.intensities`
   - `processing.response_spectra`
 - Hito 3 debe escribir en:
-  - `outputs/intensity_validation/`
+  - `outputs/12_intensity_validation/`
 
 ## Exploratory scripts not used as Hito 3 architecture
 
@@ -87,17 +87,17 @@ Estos scripts se conservan como referencia histórica/exploratoria de comparacio
 
 ## Historical outputs
 
-- `outputs/database_replication_comparison/` es referencia de Hitos 2.5/2.6.
+- `outputs/08_database_replication_comparison/` es referencia de Hitos 2.5/2.6.
 - No es carpeta de validación formal de intensidades.
-- Hito 3 usará `outputs/intensity_validation/`.
+- Hito 3 usará `outputs/12_intensity_validation/`.
 
 ## Do not delete / do not move
 
 No mover ni borrar:
 - outputs históricos f_lc
 - outputs trace_scope
-- outputs/database_replication_comparison/
-- outputs/run_configs/
+- outputs/08_database_replication_comparison/
+- outputs/00_run_configs/
 - data_index/
 - tests/
 - módulos públicos pre-Hito 3:
@@ -131,14 +131,14 @@ Para Hito 3, el modo formal sera `filter_source = h5_reported` y `trace_scope = 
 
 ## Hito 2.6B - Intensity and response-spectrum computational kernels
 
-Este hito no valida contra flatfile, no ejecuta registros reales y no genera `outputs/intensity_validation/`. Solo agrega funciones puras para calcular medidas escalares de intensidad y espectros de respuesta elastica lineal desde arreglos NumPy ya disponibles en memoria.
+Este hito no valida contra flatfile, no ejecuta registros reales y no genera `outputs/12_intensity_validation/`. Solo agrega funciones puras para calcular medidas escalares de intensidad y espectros de respuesta elastica lineal desde arreglos NumPy ya disponibles en memoria.
 
 - `processing.intensities` calcula PGA, PGV, PGD, intensidad de Arias, CAV, duraciones significativas y periodo medio `Tm`.
 - `processing.response_spectra` calcula historias SDOF elasticas y espectros `Sd`, `PSv` y `PSa` para una componente.
 - El algoritmo espectral disponible en este hito es `nigam_jennings`.
 - RoTD, comparacion contra `Flatfile_chileanRecord_v8.csv` y validacion Hito 3 quedan pendientes.
 
-Cada corrida guarda una copia de la configuracion efectiva y metadatos en `outputs/run_configs/<script>_<timestamp>/`.
+Cada corrida guarda una copia de la configuracion efectiva y metadatos en `outputs/00_run_configs/<script>_<timestamp>/`.
 
 El diagnostico de un H5 individual guarda su configuracion efectiva y metadatos directamente en `outputs/h5_single_record_diagnostics/<RecordID_or_H5Name>/`.
 
@@ -146,19 +146,19 @@ El procesamiento y diagnostico `f_lc` de un registro guardan su configuracion ef
 
 La auditoria multi-registro de `f_lc` guarda tablas, figuras y configuracion efectiva en `outputs/flc_multi_record_diagnostics/`.
 
-El diagnostico causal de `f_lc` guarda ablation studies, metricas de impacto, figuras y configuracion efectiva en `outputs/flc_causal_diagnostics/`.
+El diagnostico causal de `f_lc` guarda ablation studies, metricas de impacto, figuras y configuracion efectiva en `outputs/03_flc_causal_diagnostics/`.
 
 El casebook visual de discrepancias `f_lc` guarda figuras por registro/componente, tablas locales y un reporte integrador en `outputs/flc_visual_casebook/`.
 
-La auditoria integrada de procesamiento guarda reportes por registro, auditorias por componente y resumen agregado en `outputs/integrated_processing_audit/`.
+La auditoria integrada de procesamiento guarda reportes por registro, auditorias por componente y resumen agregado en `outputs/04_integrated_processing_audit/`.
 
-La revision final de la auditoria integrada guarda tablas de decision, checklist manual y figuras de revision en `outputs/integrated_processing_audit_review/`.
+La revision final de la auditoria integrada guarda tablas de decision, checklist manual y figuras de revision en `outputs/04_integrated_processing_audit_review/`.
 
 Las figuras finales de conclusion del bloque `f_lc` se generan en `outputs/flc_conclusion_figures/`, con exportacion PNG/PDF/SVG, captions y manifest.
 
-La auditoria de alcance temporal de traza compara reprocesamiento de registro completo contra recorte `NoiseStart`-`CodaEnd` en `outputs/trace_scope_audit/`. Con `--debug-plots`, o con `scripts/16_debug_trace_scope_figures.py`, tambien genera `plot_debug/`, `curve_diagnostics/` y `figures_debugged_v2/` para verificar curva por curva que no haya omisiones silenciosas en las figuras. Las figuras limpias de conclusion trace_scope se generan con `scripts/17_make_trace_scope_conclusion_figures.py` en `outputs/trace_scope_audit/conclusion_figures/`.
+La auditoria de alcance temporal de traza compara reprocesamiento de registro completo contra recorte `NoiseStart`-`CodaEnd` en `outputs/07_trace_scope_audit/`. Con `--debug-plots`, o con `scripts/16_debug_trace_scope_figures.py`, tambien genera `plot_debug/`, `curve_diagnostics/` y `figures_debugged_v2/` para verificar curva por curva que no haya omisiones silenciosas en las figuras. Las figuras limpias de conclusion trace_scope se generan con `scripts/17_make_trace_scope_conclusion_figures.py` en `outputs/07_trace_scope_audit/conclusion_figures/`.
 
-La comparacion final contra datos provistos por la base se genera con `scripts/18_make_database_replication_comparison.py` en `outputs/database_replication_comparison/`. Usa `Processed_data` H5 de aceleracion, velocidad y desplazamiento, mas filtros reportados por H5. Para entrar al analisis final, un `RecordID`-componente debe tener las tres senales procesadas y `PGA_g_<componente> >= 0.1`; si falta velocidad/desplazamiento procesado o PGA queda bajo el umbral, el caso se excluye y queda reportado en `tables/excluded_database_signal_incomplete.csv`. Las figuras finales dibujan solo una curva propia en tiempo comun con la base: `Our database-time reprocessing from NoiseStart`, que toma la senal cruda desde `NoiseStart` y usa exactamente el vector temporal de `Processed_data` antes de aplicar los filtros H5. Las metricas full-record y el recorte estricto `NoiseStart`-`CodaEnd` quedan en CSV para trazabilidad. `tables/database_time_alignment.csv` reporta si la ventana temporal comun se extiende mas alla de `CodaEnd`. La comparacion de contenido de frecuencia se deriva de las dos senales procesadas en tiempo (`Database processed record` vs `Our database-time reprocessing from NoiseStart`), no de la senal cruda, y se reporta en `tables/processed_frequency_metrics.csv`.
+La comparacion final contra datos provistos por la base se genera con `scripts/18_make_database_replication_comparison.py` en `outputs/08_database_replication_comparison/`. Usa `Processed_data` H5 de aceleracion, velocidad y desplazamiento, mas filtros reportados por H5. Para entrar al analisis final, un `RecordID`-componente debe tener las tres senales procesadas y `PGA_g_<componente> >= 0.1`; si falta velocidad/desplazamiento procesado o PGA queda bajo el umbral, el caso se excluye y queda reportado en `tables/excluded_database_signal_incomplete.csv`. Las figuras finales dibujan solo una curva propia en tiempo comun con la base: `Our database-time reprocessing from NoiseStart`, que toma la senal cruda desde `NoiseStart` y usa exactamente el vector temporal de `Processed_data` antes de aplicar los filtros H5. Las metricas full-record y el recorte estricto `NoiseStart`-`CodaEnd` quedan en CSV para trazabilidad. `tables/database_time_alignment.csv` reporta si la ventana temporal comun se extiende mas alla de `CodaEnd`. La comparacion de contenido de frecuencia se deriva de las dos senales procesadas en tiempo (`Database processed record` vs `Our database-time reprocessing from NoiseStart`), no de la senal cruda, y se reporta en `tables/processed_frequency_metrics.csv`.
 
 El diccionario completo de parametros esta en `docs/parameter_dictionary.md`.
 

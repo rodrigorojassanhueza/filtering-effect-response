@@ -77,10 +77,10 @@ def test_documentation_script_execution(synthetic_workspace):
     # 4. Generates output_directory_catalog.md
     assert (ws["docs"] / "output_directory_catalog.md").exists()
     
-    # 8. hito3_output_plan.md mentions outputs/intensity_validation/
+    # 8. hito3_output_plan.md mentions outputs/12_intensity_validation/
     plan_path = ws["docs"] / "hito3_output_plan.md"
     assert plan_path.exists()
-    assert "outputs/intensity_validation/" in plan_path.read_text()
+    assert "outputs/12_intensity_validation/" in plan_path.read_text()
     
     # Check that dummy original files were not deleted
     assert (ws["outputs"] / "database_replication_comparison").exists()

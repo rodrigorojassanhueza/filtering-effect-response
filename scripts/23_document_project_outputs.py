@@ -10,7 +10,7 @@ from _common import PROJECT_ROOT
 
 
 KNOWN_OUTPUT_DIRS = {
-    "run_configs": {
+    "00_run_configs": {
         "hito": "Hito 0/Any",
         "category": "run_config_metadata",
         "status": "keep_do_not_move",
@@ -18,7 +18,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Reference for reproducibility.",
         "do_not_use_for": "Primary processing input."
     },
-    "h5_single_record_diagnostics": {
+    "01_h5_single_record_diagnostics": {
         "hito": "Hito 1",
         "category": "h5_diagnostics",
         "status": "diagnostic_only",
@@ -26,7 +26,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Local visual inspection of H5 contents.",
         "do_not_use_for": "Hito 3 intensity validation."
     },
-    "h5_inspection": {
+    "01_h5_inspection": {
         "hito": "Hito 1",
         "category": "signal_availability",
         "status": "keep_historical_evidence",
@@ -34,7 +34,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Historical proof of signal inclusion/exclusion.",
         "do_not_use_for": "Hito 3 processing."
     },
-    "selection": {
+    "00_selection": {
         "hito": "Hito 0",
         "category": "inventory",
         "status": "keep_do_not_move",
@@ -42,7 +42,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Input configuration for batch processing.",
         "do_not_use_for": "N/A"
     },
-    "bastias_single_record_processing": {
+    "02_bastias_single_record_processing": {
         "hito": "Hito 2",
         "category": "bastias_single_record_processing",
         "status": "diagnostic_only",
@@ -50,7 +50,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Visual exploration of processing steps.",
         "do_not_use_for": "Formal Hito 3 input."
     },
-    "flc_multi_record_diagnostics": {
+    "02_flc_multi_record_diagnostics": {
         "hito": "Hito 2.2",
         "category": "flc_diagnostic",
         "status": "keep_historical_evidence",
@@ -58,7 +58,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Historical evidence of f_lc extraction consistency.",
         "do_not_use_for": "Hito 3."
     },
-    "flc_causal_diagnostics": {
+    "03_flc_causal_diagnostics": {
         "hito": "Hito 2.3",
         "category": "flc_causal_diagnostic",
         "status": "keep_historical_evidence",
@@ -66,7 +66,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Evidence for methodology decisions.",
         "do_not_use_for": "Hito 3."
     },
-    "integrated_processing_audit": {
+    "04_integrated_processing_audit": {
         "hito": "Hito 2.4",
         "category": "integrated_processing_audit",
         "status": "keep_historical_evidence",
@@ -74,7 +74,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Historical evidence of processing differences.",
         "do_not_use_for": "Hito 3."
     },
-    "integrated_processing_audit_review": {
+    "05_integrated_processing_audit_review": {
         "hito": "Hito 2.4R",
         "category": "audit_review",
         "status": "keep_historical_evidence",
@@ -82,7 +82,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Historical checklist of findings.",
         "do_not_use_for": "Hito 3."
     },
-    "flc_visual_casebook": {
+    "02_flc_visual_casebook": {
         "hito": "Hito 2",
         "category": "flc_diagnostic",
         "status": "diagnostic_only",
@@ -90,7 +90,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Visual reference.",
         "do_not_use_for": "Hito 3."
     },
-    "flc_conclusion_figures": {
+    "06_flc_conclusion_figures": {
         "hito": "Hito 2.4F",
         "category": "conclusion_figures",
         "status": "keep_do_not_move",
@@ -98,7 +98,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Publication and final presentation.",
         "do_not_use_for": "Hito 3 input."
     },
-    "trace_scope_audit": {
+    "07_trace_scope_audit": {
         "hito": "Hito 2.5",
         "category": "trace_scope_audit",
         "status": "keep_historical_evidence",
@@ -106,7 +106,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Evidence for using trace_scope=auto in Hito 3.",
         "do_not_use_for": "Hito 3 primary input."
     },
-    "trace_scope_hito3_preparation": {
+    "07_trace_scope_hito3_preparation": {
         "hito": "Hito 2.6A",
         "category": "hito3_preparation",
         "status": "keep_reference_only",
@@ -114,7 +114,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Reference for logic implementation.",
         "do_not_use_for": "Hito 3 results."
     },
-    "hito_2_6b_kernel_check": {
+    "09_hito_2_6b_kernel_check": {
         "hito": "Hito 2.6B",
         "category": "kernel_check",
         "status": "keep_reference_only",
@@ -122,7 +122,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Reference of kernel behavior.",
         "do_not_use_for": "Hito 3 formal results."
     },
-    "project_structure_review": {
+    "10_project_structure_review": {
         "hito": "Pre-Hito 3",
         "category": "project_structure_review",
         "status": "cleanup_audit",
@@ -130,7 +130,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Historical context.",
         "do_not_use_for": "Hito 3."
     },
-    "project_cleanup_audit": {
+    "10_project_cleanup_audit": {
         "hito": "Pre-Hito 3",
         "category": "cleanup_audit",
         "status": "keep_do_not_move",
@@ -138,7 +138,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Historical context.",
         "do_not_use_for": "Hito 3."
     },
-    "database_replication_comparison": {
+    "08_database_replication_comparison": {
         "hito": "Hito 2.5/2.6",
         "category": "database_replication_reference",
         "status": "keep_reference_only",
@@ -146,7 +146,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Historical evidence of capability to replicate the database processing.",
         "do_not_use_for": "Hito 3 (this is NOT the formal intensity validation)."
     },
-    "environment_audit": {
+    "10_environment_audit": {
         "hito": "Pre-Hito 3",
         "category": "cleanup_audit",
         "status": "historical_reference",
@@ -154,7 +154,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Historical context.",
         "do_not_use_for": "Hito 3."
     },
-    "environment_python_version_update": {
+    "10_environment_python_version_update": {
         "hito": "Pre-Hito 3",
         "category": "cleanup_audit",
         "status": "historical_reference",
@@ -178,7 +178,7 @@ KNOWN_OUTPUT_DIRS = {
         "recommended_use": "Reading.",
         "do_not_use_for": "Hito 3."
     },
-    "output_documentation": {
+    "11_output_documentation": {
         "hito": "Pre-Hito 3",
         "category": "cleanup_audit",
         "status": "keep_do_not_move",
@@ -231,7 +231,7 @@ def parse_args():
     parser.add_argument("--outputs-dir", default="outputs")
     parser.add_argument("--data-index-dir", default="data_index")
     parser.add_argument("--docs-output-dir", default="docs/outputs")
-    parser.add_argument("--manifest-output-dir", default="outputs/output_documentation")
+    parser.add_argument("--manifest-output-dir", default="outputs/11_output_documentation")
     parser.add_argument("--max-files-per-dir", type=int, default=25)
     return parser.parse_args()
 
@@ -250,14 +250,14 @@ La base original es de SOLO LECTURA. Todo archivo generado se escribe aquí.
 - **Históricos / Evidencia**: Archivos que documentan por qué se tomó una decisión (ej. auditorías `f_lc`).
 - **Diagnósticos**: Salidas usadas para calibrar parámetros, explorar data o revisar código.
 - **Figuras finales**: Gráficos destinados a reportes o conclusiones (ej. `flc_conclusion_figures`).
-- **Futuros de Hito 3**: La validación formal de intensidades se almacenará de manera aislada en `outputs/intensity_validation/`.
+- **Futuros de Hito 3**: La validación formal de intensidades se almacenará de manera aislada en `outputs/12_intensity_validation/`.
 
 ## Naming Conventions
 Las carpetas indican claramente su propósito o el hito al que pertenecen. No se usan nombres ambiguos como "comparison" sin prefijo/sufijo que indique su alcance.
 
 ## Relación con Hitos
 Los Hitos del 0 al 2.6A ya produjeron una serie de diagnósticos.
-**Advertencia crítica**: `outputs/database_replication_comparison/` es referencia histórica y metodológica de los Hitos 2.5/2.6. NO ES EL OUTPUT FORMAL DEL HITO 3 y no debe usarse como base para la validación de intensidades.
+**Advertencia crítica**: `outputs/08_database_replication_comparison/` es referencia histórica y metodológica de los Hitos 2.5/2.6. NO ES EL OUTPUT FORMAL DEL HITO 3 y no debe usarse como base para la validación de intensidades.
 """, encoding="utf-8")
 
 
@@ -266,8 +266,8 @@ def write_usage_policy(path: Path):
 
 - **Outputs históricos no se mueven**: Todo lo generado antes de Hito 3 queda congelado como evidencia.
 - **Outputs diagnósticos no son inputs operacionales**: Solo los índices en `data_index/` y el flatfile original actúan como inputs.
-- **`outputs/database_replication_comparison/` es referencia histórica**: Se usó para demostrar la capacidad de replicar las métricas de la base y evaluar trace scopes, no es un input.
-- **Hito 3 debe escribir en `outputs/intensity_validation/`**: Todas las nuevas métricas formales deben ir a este directorio.
+- **`outputs/08_database_replication_comparison/` es referencia histórica**: Se usó para demostrar la capacidad de replicar las métricas de la base y evaluar trace scopes, no es un input.
+- **Hito 3 debe escribir en `outputs/12_intensity_validation/`**: Todas las nuevas métricas formales deben ir a este directorio.
 - **Figuras no son datos primarios**: Las imágenes `.png`/`.pdf` son derivados finales para visualización.
 - **`effective_config.yaml` y `run_metadata.json` se preservan**: Son esenciales para reproducibilidad de las ejecuciones pasadas.
 - **No mezclar outputs de diferentes hitos**: Cada etapa debe documentar explícitamente sus condiciones (`filter_source`, `trace_scope`).
@@ -278,11 +278,11 @@ def write_hito3_plan(path: Path):
     path.write_text("""# Hito 3 Output Plan
 
 Carpeta objetivo:
-`outputs/intensity_validation/`
+`outputs/12_intensity_validation/`
 
 Estructura esperada:
 ```
-outputs/intensity_validation/
+outputs/12_intensity_validation/
   effective_config.yaml           # Snapsthot de la config usada
   run_metadata.json               # Metadata de ejecución y CLI
   intensity_validation_summary.csv# Métricas resumen comparadas con el flatfile
@@ -303,7 +303,7 @@ def write_naming_conventions(path: Path):
     path.write_text("""# Output Naming Conventions
 
 - **Carpetas por hito o propósito**: Nombres explícitos como `trace_scope_audit` o `h5_single_record_diagnostics`.
-- **Evitar nombres ambiguos**: Nunca usar `outputs/comparison/` o `outputs/data/`. En su lugar, usar `outputs/database_replication_comparison/`.
+- **Evitar nombres ambiguos**: Nunca usar `outputs/comparison/` o `outputs/data/`. En su lugar, usar `outputs/08_database_replication_comparison/`.
 - **Incluir el modo metodológico**: Usar referencias como `database_reported`, `snr_recomputed`, `trace_scope` para diferenciar variantes.
 - **Archivos resumen**: Terminar los reportes csv con `_summary.csv` o `_metrics.csv`.
 """, encoding="utf-8")
@@ -446,7 +446,7 @@ def main():
     map_lines.extend([
         "## Hito 3 futuro",
         "Output esperado:",
-        "- `outputs/intensity_validation/`"
+        "- `outputs/12_intensity_validation/`"
     ])
     map_md.write_text("\n".join(map_lines), encoding="utf-8")
 
@@ -461,7 +461,7 @@ def main():
     report_md.write_text(f"""# Output Documentation Generation Report
 
 - Cantidad de entidades documentadas: {len(dir_manifest_rows)}
-- Outputs esperados futuros documentados para Hito 3: `outputs/intensity_validation/`
+- Outputs esperados futuros documentados para Hito 3: `outputs/12_intensity_validation/`
 - Catálogos y manifests generados correctamente.
 """, encoding="utf-8")
 

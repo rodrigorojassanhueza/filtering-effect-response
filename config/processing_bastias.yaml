@@ -189,7 +189,7 @@ flc_causal_diagnostics:
   default_n_records: 10
 
   use_records_from:
-    - outputs/flc_multi_record_diagnostics/selected_records_for_flc_diagnostics.csv
+    - outputs/02_flc_multi_record_diagnostics/selected_records_for_flc_diagnostics.csv
 
   snr_at_h5:
     enabled: true
@@ -274,8 +274,8 @@ integrated_processing_audit:
 
   record_selection:
     source_files:
-      - outputs/flc_causal_diagnostics/flc_discrepancy_classification.csv
-      - outputs/flc_multi_record_diagnostics/flc_multi_record_summary.csv
+      - outputs/03_flc_causal_diagnostics/flc_discrepancy_classification.csv
+      - outputs/02_flc_multi_record_diagnostics/flc_multi_record_summary.csv
       - data_index/selected_pilot_100.csv
     representative_cases:
       include_largest_recomputed_below_h5: true
@@ -386,7 +386,7 @@ integrated_processing_audit_review:
 
 flc_conclusion_figures:
   enabled: true
-  output_dir: outputs/flc_conclusion_figures
+  output_dir: outputs/06_flc_conclusion_figures
   dpi_png: 300
   export_formats:
     - png

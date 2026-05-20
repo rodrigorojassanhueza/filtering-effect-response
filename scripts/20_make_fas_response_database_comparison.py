@@ -52,10 +52,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--availability-summary", default="data_index/h5_signal_availability_summary.csv")
     parser.add_argument(
         "--pre-noise-summary",
-        default="outputs/database_replication_comparison/pre_noise_alignment_test_ranked_pga/ranked_pga_pre_noise_alignment_aggregate_summary.csv",
+        default="outputs/08_database_replication_comparison/pre_noise_alignment_test_ranked_pga/ranked_pga_pre_noise_alignment_aggregate_summary.csv",
         help="CSV with best_acc_rmse_pre_noise_seconds offsets used to align processing start time.",
     )
-    parser.add_argument("--output-dir", default="outputs/database_replication_comparison/fas_response_comparison")
+    parser.add_argument("--output-dir", default="outputs/08_database_replication_comparison/fas_response_comparison")
     parser.add_argument("--min-database-pga-g", type=float, default=0.1)
     parser.add_argument("--max-components", type=int, default=None)
     parser.add_argument("--figure-max-components", type=int, default=20)

@@ -43,14 +43,14 @@ def main() -> None:
 
     config = load_config_from_args(args)
     paths = config["paths"]
-    output_dir = Path(args.output_dir) if args.output_dir else Path(paths["outputs_dir"]) / "flc_visual_casebook"
+    output_dir = Path(args.output_dir) if args.output_dir else Path(paths["outputs_dir"]) / "02_flc_visual_casebook"
     assert_not_inside_source(output_dir, paths["source_dataset_root"])
     figures_dir = output_dir / "figures"
     tables_dir = output_dir / "tables"
     figures_dir.mkdir(parents=True, exist_ok=True)
     tables_dir.mkdir(parents=True, exist_ok=True)
 
-    causal_dir = Path(paths["outputs_dir"]) / "flc_causal_diagnostics"
+    causal_dir = Path(paths["outputs_dir"]) / "03_flc_causal_diagnostics"
     classification = pd.read_csv(causal_dir / "flc_discrepancy_classification.csv", low_memory=False)
     usable = pd.read_csv(causal_dir / "usable_period_impact.csv", low_memory=False)
     records = pd.read_csv(causal_dir / "records_used_for_causal_diagnostics.csv", low_memory=False)

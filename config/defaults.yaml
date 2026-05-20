@@ -100,7 +100,7 @@ h5:
       - high_cut_frequency
 
 diagnostics:
-  single_record_output_dir_name: h5_single_record_diagnostics
+  single_record_output_dir_name: 01_h5_single_record_diagnostics
   minimum_samples_for_time_series: 2
   signal_units_assumed:
     acc: "m/s^2"
@@ -134,7 +134,7 @@ h5_signal_availability:
     - chRID000222
 
 bastias_single_processing:
-  output_dir_name: bastias_single_record_processing
+  output_dir_name: 02_bastias_single_record_processing
   min_samples_valid_h5_processed: 10
 
 outputs:

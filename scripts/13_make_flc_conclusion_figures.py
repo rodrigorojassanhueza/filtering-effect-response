@@ -20,9 +20,9 @@ from efecto_filtrado.validation.flc_conclusion_summary import (
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate final f_lc conclusion figures.")
-    parser.add_argument("--audit-review-dir", default="outputs/integrated_processing_audit_review")
-    parser.add_argument("--integrated-audit-dir", default="outputs/integrated_processing_audit")
-    parser.add_argument("--output-dir", default="outputs/flc_conclusion_figures")
+    parser.add_argument("--audit-review-dir", default="outputs/05_integrated_processing_audit_review")
+    parser.add_argument("--integrated-audit-dir", default="outputs/04_integrated_processing_audit")
+    parser.add_argument("--output-dir", default="outputs/06_flc_conclusion_figures")
     parser.add_argument(
         "--include-record-ids",
         nargs="*",

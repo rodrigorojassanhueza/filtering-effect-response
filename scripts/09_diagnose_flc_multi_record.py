@@ -40,7 +40,7 @@ def main() -> None:
     config = load_config_from_args(args)
     paths = config["paths"]
     processing = config["processing"]
-    multi_cfg = processing["flc_multi_record_diagnostics"]
+    multi_cfg = processing["02_flc_multi_record_diagnostics"]
     n_records = int(args.n_records or multi_cfg.get("default_n_records", 10))
 
     master_path = data_index_path(config, "master_record_index")
@@ -50,7 +50,7 @@ def main() -> None:
     pilot = pd.read_csv(pilot_path, low_memory=False) if pilot_path.exists() else pd.DataFrame()
     availability = pd.read_csv(availability_path, low_memory=False) if availability_path.exists() else pd.DataFrame()
 
-    output_dir = Path(args.output_dir) if args.output_dir else Path(paths["outputs_dir"]) / "flc_multi_record_diagnostics"
+    output_dir = Path(args.output_dir) if args.output_dir else Path(paths["outputs_dir"]) / "02_flc_multi_record_diagnostics"
     assert_not_inside_source(output_dir, paths["source_dataset_root"])
     output_dir.mkdir(parents=True, exist_ok=True)
 

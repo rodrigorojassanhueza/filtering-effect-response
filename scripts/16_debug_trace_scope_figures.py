@@ -18,8 +18,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Debug trace-scope figures without overwriting the original figures.")
     parser.add_argument("--record-ids", nargs="*", default=None)
     parser.add_argument("--master-index", default="data_index/master_record_index.csv")
-    parser.add_argument("--audit-review-dir", default="outputs/integrated_processing_audit_review")
-    parser.add_argument("--trace-scope-output-dir", default="outputs/trace_scope_audit")
+    parser.add_argument("--audit-review-dir", default="outputs/05_integrated_processing_audit_review")
+    parser.add_argument("--trace-scope-output-dir", default="outputs/07_trace_scope_audit")
     add_config_arguments(parser)
     return parser.parse_args()
 

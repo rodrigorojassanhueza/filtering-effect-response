@@ -25,8 +25,8 @@ from efecto_filtrado.validation.audit_review import (
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Review integrated processing audit classifications.")
-    parser.add_argument("--audit-dir", default="outputs/integrated_processing_audit")
-    parser.add_argument("--output-dir", default="outputs/integrated_processing_audit_review")
+    parser.add_argument("--audit-dir", default="outputs/04_integrated_processing_audit")
+    parser.add_argument("--output-dir", default="outputs/05_integrated_processing_audit_review")
     parser.add_argument("--record-ids", nargs="*", default=None)
     parser.add_argument("--components", nargs="*", default=None)
     add_config_arguments(parser)

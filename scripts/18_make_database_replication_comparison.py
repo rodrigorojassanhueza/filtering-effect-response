@@ -29,9 +29,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--record-ids", nargs="*", default=None)
     parser.add_argument("--master-index", default="data_index/master_record_index.csv")
     parser.add_argument("--availability-summary", default="data_index/h5_signal_availability_summary.csv")
-    parser.add_argument("--audit-review-dir", default="outputs/integrated_processing_audit_review")
-    parser.add_argument("--trace-scope-output-dir", default="outputs/trace_scope_audit")
-    parser.add_argument("--output-dir", default="outputs/database_replication_comparison")
+    parser.add_argument("--audit-review-dir", default="outputs/05_integrated_processing_audit_review")
+    parser.add_argument("--trace-scope-output-dir", default="outputs/07_trace_scope_audit")
+    parser.add_argument("--output-dir", default="outputs/08_database_replication_comparison")
     parser.add_argument("--max-records", type=int, default=None)
     parser.add_argument(
         "--min-database-pga-g",

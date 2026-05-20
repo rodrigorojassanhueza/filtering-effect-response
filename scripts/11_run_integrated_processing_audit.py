@@ -71,11 +71,11 @@ def main() -> None:
     aggregate_dir = output_root / "aggregate"
     aggregate_dir.mkdir(parents=True, exist_ok=True)
 
-    classification_path = PROJECT_ROOT / "outputs/flc_causal_diagnostics/flc_discrepancy_classification.csv"
-    multi_summary_path = PROJECT_ROOT / "outputs/flc_multi_record_diagnostics/flc_multi_record_summary.csv"
+    classification_path = PROJECT_ROOT / "outputs/03_flc_causal_diagnostics/flc_discrepancy_classification.csv"
+    multi_summary_path = PROJECT_ROOT / "outputs/02_flc_multi_record_diagnostics/flc_multi_record_summary.csv"
     pilot_path = PROJECT_ROOT / "data_index/selected_pilot_100.csv"
-    best_variant_path = PROJECT_ROOT / "outputs/flc_causal_diagnostics/best_variant_by_record_component.csv"
-    matlab_path = PROJECT_ROOT / "outputs/flc_causal_diagnostics/matlab_compatibility_results.csv"
+    best_variant_path = PROJECT_ROOT / "outputs/03_flc_causal_diagnostics/best_variant_by_record_component.csv"
+    matlab_path = PROJECT_ROOT / "outputs/03_flc_causal_diagnostics/matlab_compatibility_results.csv"
 
     classification_df = _read_csv(classification_path)
     multi_summary_df = _read_csv(multi_summary_path)

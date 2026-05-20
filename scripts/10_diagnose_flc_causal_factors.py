@@ -51,9 +51,9 @@ def main() -> None:
 
     config = load_config_from_args(args)
     paths = config["paths"]
-    causal_cfg = config["processing"]["flc_causal_diagnostics"]
+    causal_cfg = config["processing"]["03_flc_causal_diagnostics"]
     n_records = int(args.n_records or causal_cfg.get("default_n_records", 10))
-    output_dir = Path(args.output_dir) if args.output_dir else Path(paths["outputs_dir"]) / "flc_causal_diagnostics"
+    output_dir = Path(args.output_dir) if args.output_dir else Path(paths["outputs_dir"]) / "03_flc_causal_diagnostics"
     figures_dir = output_dir / "figures"
     assert_not_inside_source(output_dir, paths["source_dataset_root"])
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -152,7 +152,7 @@ def main() -> None:
 
 def _load_selected_records(config: dict[str, Any], record_ids: list[str] | None, n_records: int) -> pd.DataFrame:
     project_root = Path(config["paths"]["project_root"])
-    causal_cfg = config["processing"]["flc_causal_diagnostics"]
+    causal_cfg = config["processing"]["03_flc_causal_diagnostics"]
     frames = []
     for raw_path in causal_cfg.get("use_records_from", []):
         path = Path(raw_path)
@@ -192,7 +192,7 @@ def _diagnose_record(
     record = process_single_h5_bastias(h5_path, config)
     _fill_metadata(record.metadata, row)
     processing = config["processing"]
-    causal_cfg = processing["flc_causal_diagnostics"]
+    causal_cfg = processing["03_flc_causal_diagnostics"]
     threshold = float(processing["snr"]["threshold"])
     persistent = causal_cfg["ablation"]["persistent_crossing"]
     usable_factor = float(processing["filter"].get("usable_period_factor", 1.25))
