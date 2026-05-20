@@ -7,7 +7,7 @@ name = "efecto-filtrado"
 version = "0.1.0"
 description = "Arquitectura reproducible para estudiar efecto del filtrado en registros sismicos chilenos."
 readme = "README.md"
-requires-python = ">=3.11,<3.12"
+requires-python = ">=3.13,<3.14"
 authors = [
   { name = "Proyecto efecto filtrado" }
 ]

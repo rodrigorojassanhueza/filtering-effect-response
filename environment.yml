@@ -2,7 +2,7 @@ name: efecto_filtrado
 channels:
   - conda-forge
 dependencies:
-  - python=3.11
+  - python=3.13.9
   - numpy
   - scipy
   - pandas
@@ -14,3 +14,4 @@ dependencies:
   - ipykernel
   - jupyter
   - pytest
+  - pytest-cov

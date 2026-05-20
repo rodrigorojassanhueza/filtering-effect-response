@@ -17,11 +17,19 @@ Los hitos actuales cubren arquitectura reproducible, indices de flatfiles/H5, di
 
 ## Entorno
 
+### Validated Python version
+
+This project is currently validated with Python 3.13.9. All tests passed under this version at the current checkpoint. Earlier references to Python 3.11 have been superseded by the current validated environment.
+
 ```powershell
 conda env create -f environment.yml
 conda activate efecto_filtrado
 pip install -e .
+python --version
+python -m pytest
 ```
+
+Resultado esperado en este checkpoint: `120 passed`.
 
 ## Ejecucion
 
@@ -57,6 +65,19 @@ python scripts/02_inspect_h5_records.py --paths-config config/paths.yaml --proce
 ## Parametros de entrada y configuracion
 
 Los valores modificables se editan en `config/`, no dentro del codigo fuente. Las rutas estan en `config/paths.yaml`; los parametros de lectura, H5 y nombres de salida estan en `config/defaults.yaml`; los parametros Bastias/BM16 y futuros calculos de intensidad estan en `config/processing_bastias.yaml`; la seleccion de registros esta en `config/selection.yaml`; y los parametros futuros de respuesta estructural estan en `config/structural_response.yaml`.
+
+## Pre-Hito 3 methodological contracts
+
+Este cambio no ejecuta Hito 3 ni calcula intensidades. Solo deja contratos reutilizables para que la validacion posterior contra `Flatfile_chileanRecord_v8.csv` pueda implementarse sin mezclar modos metodologicos.
+
+- `Database raw record`: senal cruda leida desde `Unprocessed_data` del H5.
+- `Database processed record`: senal procesada oficial leida desde `Processed_data` del H5.
+- `Database-reported filter`: `f_lc/f_hc` reportados por H5/flatfile.
+- `SNR-recomputed f_lc`: `f_lc` recalculado por nuestro pipeline desde ventanas, FAS, SNR y suavizado.
+- `Our reprocessing using database-reported filter`: reprocesamiento propio del `Database raw record` usando filtros oficiales.
+- `Our reprocessing using SNR-recomputed filter`: reprocesamiento propio del `Database raw record` usando `f_lc` recalculado.
+
+Para Hito 3, el modo formal sera `filter_source = h5_reported` y `trace_scope = auto`. La seleccion `trace_scope = auto` se decide en `validation.trace_scope_selection`; `processing.trace_scope` solo aplica modos explicitos (`full_record`, `noise_to_coda_trimmed`, `invalid_windows`). La fuente de filtro se resuelve en `processing.filter_sources` y siempre debe quedar registrada en outputs futuros.
 
 Cada corrida guarda una copia de la configuracion efectiva y metadatos en `outputs/run_configs/<script>_<timestamp>/`.
 

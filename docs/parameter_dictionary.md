@@ -2,6 +2,25 @@
 
 Los parametros modificables del proyecto se declaran en YAML dentro de `config/`. Esta tabla documenta los parametros disponibles desde el hito 0.
 
+## Contratos metodologicos pre-Hito 3
+
+Estos nombres son contratos obligatorios para separar validacion contra la base, replica metodologica y diagnostico/sensibilidad:
+
+| Concepto | Definicion | Uso arquitectonico |
+|---|---|---|
+| `Database raw record` | Senal cruda leida directamente desde `Unprocessed_data` del H5. | Entrada de reprocesamiento propio; no se modifica la base original. |
+| `Database processed record` | Senal procesada oficial leida directamente desde `Processed_data` del H5. | Referencia para validacion y auditorias contra la base. |
+| `Database-reported filter` | `f_lc` y `f_hc` reportados por H5/flatfile. | Fuente formal de filtros para validacion contra la base. |
+| `SNR-recomputed f_lc` | `f_lc` calculado por nuestro pipeline desde ventanas, FAS, SNR y suavizado. | Fuente metodologica para replica y diagnostico, no para forzar coincidencia con la base. |
+| `Our reprocessing using database-reported filter` | Procesamiento propio del `Database raw record` usando `f_lc/f_hc` oficiales. | Modo base de validacion contra `Database processed record` e intensidades del flatfile. |
+| `Our reprocessing using SNR-recomputed filter` | Procesamiento propio del `Database raw record` usando `f_lc` recalculado desde SNR. | Modo de replica metodologica y sensibilidad. |
+| `filter_source` | Decision independiente que define de donde vienen los filtros. Valores permitidos: `h5_reported`, `snr_recomputed`, `diagnostic_variant`. | Para Hito 3 debe quedar registrado como `h5_reported` en outputs. |
+| `trace_scope` | Decision independiente que define que tramo temporal del `Database raw record` se procesa. Valores permitidos: `auto`, `full_record`, `noise_to_coda_trimmed`, `invalid_windows`. | `auto` se decide en `validation`; el modo explicito se aplica en `processing`. |
+
+## Entorno Python validado
+
+El proyecto fue inicialmente preparado con referencias a Python 3.11, pero el entorno activo validado usa Python 3.13.9. En este checkpoint, `python -m pytest` pasa con Python 3.13.9 y el contrato de packaging queda restringido a Python `>=3.13,<3.14`.
+
 | Parametro | YAML | Descripcion | Unidades | Default | Referencia | Modulos |
 |---|---|---|---|---|---|---|
 | `project_root` | `paths.yaml` | Carpeta raiz del proyecto. | ruta | `G:/Mi unidad/Investigación_PH/efecto_filtrado_respuesta` | Criterio de proyecto | scripts, `io.paths`, `config` |
@@ -45,6 +64,17 @@ Los parametros modificables del proyecto se declaran en YAML dentro de `config/`
 | `bastias_single_processing.output_dir_name` | `defaults.yaml` | Carpeta relativa dentro de `outputs/` para reprocesamiento Bastias/BM16 de un registro. | nombre | `bastias_single_record_processing` | Criterio Hito 2 | `scripts/07_process_single_h5_bastias.py` |
 | `bastias_single_processing.min_samples_valid_h5_processed` | `defaults.yaml` | Minimo de muestras para comparar una senal procesada H5 contra la reprocesada. | muestras | `10` | Criterio Hito 2 | `validation.compare_processed_signals` |
 | `process_component_by_component` | `processing_bastias.yaml` | Indica procesamiento por componente. | booleano | `true` | BM16/Bastias 2026 | reservado |
+| `filter_source.default_for_database_validation` | `processing_bastias.yaml` | Fuente de filtros por defecto para validacion contra la base. | texto | `h5_reported` | Contrato pre-Hito 3 | `processing.filter_sources` |
+| `filter_source.default_for_methodological_replication` | `processing_bastias.yaml` | Fuente de filtros por defecto para replica metodologica. | texto | `snr_recomputed` | Contrato pre-Hito 3 | `processing.filter_sources` |
+| `filter_source.allowed` | `processing_bastias.yaml` | Fuentes de filtros permitidas. | nombres | `h5_reported,snr_recomputed,diagnostic_variant` | Contrato pre-Hito 3 | `processing.filter_sources` |
+| `filter_source.require_explicit_source_in_outputs` | `processing_bastias.yaml` | Exige registrar la fuente de filtro usada en tablas/metadata de salida. | booleano | `true` | Trazabilidad pre-Hito 3 | `processing.filter_sources` |
+| `trace_scope.default_for_database_validation` | `processing_bastias.yaml` | Alcance temporal por defecto para validacion contra la base. | texto | `auto` | Contrato pre-Hito 3 | `validation.trace_scope_selection`, `processing.trace_scope` |
+| `trace_scope.default_for_methodological_replication` | `processing_bastias.yaml` | Alcance temporal por defecto para replica metodologica. | texto | `full_record` | Contrato pre-Hito 3 | `processing.trace_scope` |
+| `trace_scope.allowed` | `processing_bastias.yaml` | Modos de alcance temporal permitidos. | nombres | `auto,full_record,noise_to_coda_trimmed,invalid_windows` | Contrato pre-Hito 3 | `processing.trace_scope` |
+| `trace_scope.require_explicit_scope_in_outputs` | `processing_bastias.yaml` | Exige registrar modo solicitado, modo usado y estado en salidas. | booleano | `true` | Trazabilidad pre-Hito 3 | `processing.trace_scope` |
+| `trace_scope.invalid_window_action` | `processing_bastias.yaml` | Accion cuando `NoiseStart`-`CodaEnd` es invalida. | texto | `invalid_windows` | Auditoria Hito 2.5 | `processing.trace_scope` |
+| `trace_scope.trim.redefine_time_origin_after_trim` | `processing_bastias.yaml` | Rebasa el tiempo del recorte `NoiseStart`-`CodaEnd` a cero. | booleano | `true` | Auditoria Hito 2.5 | `processing.trace_scope` |
+| `trace_scope.trim.endpoint_policy` | `processing_bastias.yaml` | Politica de endpoint para cortar `NoiseStart`-`CodaEnd`. | texto | `python_exclusive` | Contrato pre-Hito 3 | `processing.trace_scope` |
 | `snr.threshold` | `processing_bastias.yaml` | Umbral SNR futuro. | razon | `3.0` | BM16/Bastias 2026 | `processing.snr` futuro |
 | `snr.smoothing_method` | `processing_bastias.yaml` | Metodo de suavizado de espectros. | texto | `konno_ohmachi` | BM16/Bastias 2026 | `processing.snr` futuro |
 | `snr.konno_ohmachi_b` | `processing_bastias.yaml` | Parametro b de Konno-Ohmachi. | adimensional | `20` | BM16/Bastias 2026 | `processing.snr` futuro |

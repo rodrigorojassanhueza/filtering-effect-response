@@ -2,6 +2,29 @@ processing_reference: "Bastias_2016_BM16_and_Bastias_2026"
 process_component_by_component: true
 component_processing: true
 
+filter_source:
+  default_for_database_validation: h5_reported
+  default_for_methodological_replication: snr_recomputed
+  allowed:
+    - h5_reported
+    - snr_recomputed
+    - diagnostic_variant
+  require_explicit_source_in_outputs: true
+
+trace_scope:
+  default_for_database_validation: auto
+  default_for_methodological_replication: full_record
+  allowed:
+    - auto
+    - full_record
+    - noise_to_coda_trimmed
+    - invalid_windows
+  require_explicit_scope_in_outputs: true
+  invalid_window_action: invalid_windows
+  trim:
+    redefine_time_origin_after_trim: true
+    endpoint_policy: python_exclusive
+
 snr:
   threshold: 3.0
   smoothing: "konno_ohmachi"

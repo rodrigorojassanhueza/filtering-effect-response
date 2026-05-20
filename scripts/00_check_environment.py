@@ -4,6 +4,7 @@ import argparse
 import importlib
 from pathlib import Path
 import sys
+from typing import Any
 
 from _common import add_config_arguments, load_config_from_args, save_run_metadata
 
@@ -47,8 +48,10 @@ def main() -> None:
     assert_not_inside_source(paths["outputs_dir"], paths["source_dataset_root"])
     assert_not_inside_source(paths["data_index_dir"], paths["source_dataset_root"])
 
-    dependencies = ["numpy", "pandas", "scipy", "h5py", "yaml", "tqdm"]
-    imported = {name: importlib.import_module(name).__name__ for name in dependencies}
+    dependencies = ["numpy", "pandas", "scipy", "h5py", "yaml", "matplotlib", "pytest", "tqdm"]
+    imported = _import_dependencies(dependencies)
+    package_import = importlib.import_module("efecto_filtrado")
+    python_ok = sys.version_info >= (3, 13) and sys.version_info < (3, 14)
 
     run_dir = save_run_metadata(
         script_file=__file__,
@@ -62,12 +65,28 @@ def main() -> None:
         ],
     )
 
-    print(f"Python: {sys.version}")
+    print(f"Python executable: {sys.executable}")
+    print(f"Python version: {sys.version}")
+    if python_ok:
+        print("Python version check: OK (expected Python 3.13.x; validated checkpoint: Python 3.13.9)")
+    else:
+        print(
+            "Python version check: WARNING "
+            f"(expected Python 3.13.x; active version is {sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro})"
+        )
     print(f"Project root: {Path(paths['project_root'])}")
     print(f"Source dataset root (read-only): {Path(paths['source_dataset_root'])}")
     print(f"Imported dependencies: {', '.join(imported)}")
+    print(f"Imported package: {package_import.__name__}")
     print(f"Run metadata: {run_dir}")
     print("Environment check passed.")
+
+
+def _import_dependencies(dependencies: list[str]) -> dict[str, Any]:
+    imported: dict[str, Any] = {}
+    for name in dependencies:
+        imported[name] = importlib.import_module(name).__name__
+    return imported
 
 
 if __name__ == "__main__":
