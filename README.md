@@ -79,6 +79,15 @@ Este cambio no ejecuta Hito 3 ni calcula intensidades. Solo deja contratos reuti
 
 Para Hito 3, el modo formal sera `filter_source = h5_reported` y `trace_scope = auto`. La seleccion `trace_scope = auto` se decide en `validation.trace_scope_selection`; `processing.trace_scope` solo aplica modos explicitos (`full_record`, `noise_to_coda_trimmed`, `invalid_windows`). La fuente de filtro se resuelve en `processing.filter_sources` y siempre debe quedar registrada en outputs futuros.
 
+## Hito 2.6B - Intensity and response-spectrum computational kernels
+
+Este hito no valida contra flatfile, no ejecuta registros reales y no genera `outputs/intensity_validation/`. Solo agrega funciones puras para calcular medidas escalares de intensidad y espectros de respuesta elastica lineal desde arreglos NumPy ya disponibles en memoria.
+
+- `processing.intensities` calcula PGA, PGV, PGD, intensidad de Arias, CAV, duraciones significativas y periodo medio `Tm`.
+- `processing.response_spectra` calcula historias SDOF elasticas y espectros `Sd`, `PSv` y `PSa` para una componente.
+- El algoritmo espectral disponible en este hito es `nigam_jennings`.
+- RoTD, comparacion contra `Flatfile_chileanRecord_v8.csv` y validacion Hito 3 quedan pendientes.
+
 Cada corrida guarda una copia de la configuracion efectiva y metadatos en `outputs/run_configs/<script>_<timestamp>/`.
 
 El diagnostico de un H5 individual guarda su configuracion efectiva y metadatos directamente en `outputs/h5_single_record_diagnostics/<RecordID_or_H5Name>/`.

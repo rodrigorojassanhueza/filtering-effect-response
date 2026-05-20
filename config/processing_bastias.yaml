@@ -414,11 +414,29 @@ flc_conclusion_figures:
 
 intensity_measures:
   gravity_m_s2: 9.80665
+  acceleration_units_default: m/s^2
+  velocity_units_default: m/s
+  displacement_units_default: m
+  arias_integration: trapezoidal
+  cav_integration: trapezoidal
+  duration_percentiles: [5, 75, 95]
+  mean_period:
+    enabled: true
+    definition: squared_fas_over_frequency
+    exclude_zero_frequency: true
   pga_output_unit: g
   pgv_output_unit: cm/s
   arias_output_unit: m/s
   cav_output_unit: m/s
   spectra_damping_default: 0.05
+
+response_spectra:
+  enabled: true
+  default_damping: 0.05
+  default_algorithm: nigam_jennings
+  output_units: same_as_input_acceleration
+  periods_default: null
+  allow_zero_period: false
 
 rotd:
   rotation_angle_min_deg: 0

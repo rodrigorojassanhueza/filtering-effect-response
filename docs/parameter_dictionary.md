@@ -21,6 +21,27 @@ Estos nombres son contratos obligatorios para separar validacion contra la base,
 
 El proyecto fue inicialmente preparado con referencias a Python 3.11, pero el entorno activo validado usa Python 3.13.9. En este checkpoint, `python -m pytest` pasa con Python 3.13.9 y el contrato de packaging queda restringido a Python `>=3.13,<3.14`.
 
+## Variables computacionales Hito 2.6B
+
+Estas variables se calculan desde arreglos ya disponibles en memoria. No implican validacion contra flatfile ni ejecucion de registros reales.
+
+| Variable | Definicion | Unidades si la aceleracion esta en m/s2 | Modulo |
+|---|---|---|---|
+| `PGA` | Peak ground acceleration: `max(|a(t)|)`. | m/s2 | `processing.intensities` |
+| `PGV` | Peak ground velocity: `max(|v(t)|)`. | m/s | `processing.intensities` |
+| `PGD` | Peak ground displacement: `max(|d(t)|)`. | m | `processing.intensities` |
+| `Arias intensity` | `pi / (2g) * integral a(t)^2 dt`, con integracion trapezoidal. | m/s | `processing.intensities` |
+| `CAV` | Cumulative absolute velocity: `integral |a(t)| dt`, con integracion trapezoidal. | m/s | `processing.intensities` |
+| `Ds_5_75` | Duracion significativa `t_75 - t_5`, donde la intensidad de Arias acumulada alcanza 75% y 5%. | s | `processing.intensities` |
+| `Ds_5_95` | Duracion significativa `t_95 - t_5`, donde la intensidad de Arias acumulada alcanza 95% y 5%. | s | `processing.intensities` |
+| `Tm` | Periodo medio `sum(C_i^2 / f_i) / sum(C_i^2)`, excluyendo `f=0`. | s | `processing.intensities` |
+| `period` | Periodo natural del oscilador SDOF elastico. | s | `processing.response_spectra` |
+| `damping` | Razon de amortiguamiento critico; `0.05` representa 5%. | fraccion | `processing.response_spectra` |
+| `algorithm` | Algoritmo numerico del espectro; en Hito 2.6B: `nigam_jennings`. | texto | `processing.response_spectra` |
+| `Sd` | Maximo desplazamiento relativo del oscilador: `max(|u(t)|)`. | m | `processing.response_spectra` |
+| `PSv` | Pseudovelocidad espectral: `omega * Sd`. | m/s | `processing.response_spectra` |
+| `PSa` | Pseudoaceleracion espectral: `omega^2 * Sd`. | m/s2 | `processing.response_spectra` |
+
 | Parametro | YAML | Descripcion | Unidades | Default | Referencia | Modulos |
 |---|---|---|---|---|---|---|
 | `project_root` | `paths.yaml` | Carpeta raiz del proyecto. | ruta | `G:/Mi unidad/Investigación_PH/efecto_filtrado_respuesta` | Criterio de proyecto | scripts, `io.paths`, `config` |
@@ -219,12 +240,20 @@ El proyecto fue inicialmente preparado con referencias a Python 3.11, pero el en
 | `database_replication_comparison.database_time_alignment` | salida derivada | Tabla que reporta duracion de la ventana comun, muestras de referencia, inicio/fin absoluto en la cruda y si la ventana comun se extiende mas alla de `CodaEnd`. | ruta | `outputs/database_replication_comparison/tables/database_time_alignment.csv` | Diagnostico de compatibilidad temporal entre base procesada y reprocesamiento propio | `validation.database_replication_comparison` |
 | `database_replication_comparison.processed_frequency_metrics` | salida derivada | Tabla de comparacion de contenido de frecuencia derivada de `Database processed record` y `Our database-time reprocessing from NoiseStart`; no usa la senal cruda. | ruta | `outputs/database_replication_comparison/tables/processed_frequency_metrics.csv` | Diagnostico espectral de senales procesadas | `validation.database_replication_comparison`, `plotting.database_replication_plots` |
 | `database_replication_comparison.figures_dir` | salida derivada | Carpeta con figuras finales RC1-RC6 en PNG/PDF/SVG para comparacion contra `Processed_data`, incluyendo contenido de frecuencia de senales procesadas. | ruta | `outputs/database_replication_comparison/figures` | Comunicacion de comparacion final | `plotting.database_replication_plots` |
-| `intensity_measures.gravity_m_s2` | `processing_bastias.yaml` | Aceleracion de gravedad. | m/s2 | `9.80665` | Constante fisica | `intensity_measures` futuro |
-| `intensity_measures.pga_output_unit` | `processing_bastias.yaml` | Unidad PGA futura. | unidad | `g` | Criterio de proyecto | `intensity_measures.peaks` futuro |
-| `intensity_measures.pgv_output_unit` | `processing_bastias.yaml` | Unidad PGV futura. | unidad | `cm/s` | Criterio de proyecto | `intensity_measures.peaks` futuro |
-| `intensity_measures.arias_output_unit` | `processing_bastias.yaml` | Unidad Arias futura. | unidad | `m/s` | Criterio de proyecto | `intensity_measures.arias_cav_duration` futuro |
-| `intensity_measures.cav_output_unit` | `processing_bastias.yaml` | Unidad CAV futura. | unidad | `m/s` | Criterio de proyecto | `intensity_measures.arias_cav_duration` futuro |
-| `intensity_measures.spectra_damping_default` | `processing_bastias.yaml` | Amortiguamiento espectral por defecto. | fraccion | `0.05` | Practica sismica comun | `intensity_measures.response_spectra` futuro |
+| `intensity_measures.gravity_m_s2` | `processing_bastias.yaml` | Aceleracion de gravedad usada en intensidad de Arias. | m/s2 | `9.80665` | Hito 2.6B | `processing.intensities` |
+| `intensity_measures.acceleration_units_default` | `processing_bastias.yaml` | Unidad por defecto de aceleracion de entrada. | unidad | `m/s^2` | Hito 2.6B | `processing.intensities` |
+| `intensity_measures.velocity_units_default` | `processing_bastias.yaml` | Unidad por defecto de velocidad de entrada. | unidad | `m/s` | Hito 2.6B | `processing.intensities` |
+| `intensity_measures.displacement_units_default` | `processing_bastias.yaml` | Unidad por defecto de desplazamiento de entrada. | unidad | `m` | Hito 2.6B | `processing.intensities` |
+| `intensity_measures.arias_integration` | `processing_bastias.yaml` | Metodo de integracion usado para Arias. | texto | `trapezoidal` | Hito 2.6B | `processing.intensities` |
+| `intensity_measures.cav_integration` | `processing_bastias.yaml` | Metodo de integracion usado para CAV. | texto | `trapezoidal` | Hito 2.6B | `processing.intensities` |
+| `intensity_measures.duration_percentiles` | `processing_bastias.yaml` | Percentiles Arias usados para duraciones significativas. | porcentaje | `5,75,95` | Hito 2.6B | `processing.intensities` |
+| `intensity_measures.mean_period.definition` | `processing_bastias.yaml` | Definicion de `Tm`: FAS al cuadrado dividido por frecuencia. | texto | `squared_fas_over_frequency` | Hito 2.6B | `processing.intensities` |
+| `response_spectra.enabled` | `processing_bastias.yaml` | Declara disponibles los kernels de espectro elastico lineal. | booleano | `true` | Hito 2.6B | `processing.response_spectra` |
+| `response_spectra.default_damping` | `processing_bastias.yaml` | Amortiguamiento espectral por defecto. | fraccion | `0.05` | Hito 2.6B | `processing.response_spectra` |
+| `response_spectra.default_algorithm` | `processing_bastias.yaml` | Algoritmo numerico por defecto para espectros. | texto | `nigam_jennings` | Hito 2.6B | `processing.response_spectra` |
+| `response_spectra.output_units` | `processing_bastias.yaml` | Politica de unidades: se preservan unidades consistentes con la aceleracion de entrada. | texto | `same_as_input_acceleration` | Hito 2.6B | `processing.response_spectra` |
+| `response_spectra.periods_default` | `processing_bastias.yaml` | Periodos por defecto para futuras corridas; aun no se fija lista global. | s | `null` | Hito 2.6B | futuro Hito 3 |
+| `response_spectra.allow_zero_period` | `processing_bastias.yaml` | Permite T=0 dentro del espectro base. En Hito 2.6B se mantiene como helper explicito, no por defecto. | booleano | `false` | Hito 2.6B | `processing.response_spectra` |
 | `rotd.rotation_angle_min_deg` | `processing_bastias.yaml` | Angulo inicial RotD futuro. | grados | `0` | RotD | `intensity_measures.rotd` futuro |
 | `rotd.rotation_angle_max_deg` | `processing_bastias.yaml` | Angulo final RotD futuro. | grados | `180` | RotD | `intensity_measures.rotd` futuro |
 | `rotd.rotation_angle_step_deg` | `processing_bastias.yaml` | Paso angular RotD futuro. | grados | `1.0` | RotD | `intensity_measures.rotd` futuro |
