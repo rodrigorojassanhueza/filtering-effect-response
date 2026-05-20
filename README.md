@@ -19,7 +19,9 @@ Los hitos actuales cubren arquitectura reproducible, indices de flatfiles/H5, di
 
 ### Validated Python version
 
-This project is currently validated with Python 3.13.9. All tests passed under this version at the current checkpoint. Earlier references to Python 3.11 have been superseded by the current validated environment.
+Current checkpoint:
+- Python: 3.13.9
+- Test suite: 141 passed
 
 ```powershell
 conda env create -f environment.yml
@@ -28,8 +30,6 @@ pip install -e .
 python --version
 python -m pytest
 ```
-
-Resultado esperado en este checkpoint: `120 passed`.
 
 ## Ejecucion
 
@@ -65,6 +65,56 @@ python scripts/02_inspect_h5_records.py --paths-config config/paths.yaml --proce
 ## Parametros de entrada y configuracion
 
 Los valores modificables se editan en `config/`, no dentro del codigo fuente. Las rutas estan en `config/paths.yaml`; los parametros de lectura, H5 y nombres de salida estan en `config/defaults.yaml`; los parametros Bastias/BM16 y futuros calculos de intensidad estan en `config/processing_bastias.yaml`; la seleccion de registros esta en `config/selection.yaml`; y los parametros futuros de respuesta estructural estan en `config/structural_response.yaml`.
+
+## Pre-Hito 3 isolation note
+
+- Hito 3 todavía no está implementado.
+- Hito 3 validará intensidades y PSa contra `Flatfile_chileanRecord_v8.csv`.
+- Hito 3 debe usar:
+  - `filter_source = h5_reported`
+  - `trace_scope = auto`
+  - `processing.intensities`
+  - `processing.response_spectra`
+- Hito 3 debe escribir en:
+  - `outputs/intensity_validation/`
+
+## Exploratory scripts not used as Hito 3 architecture
+
+- `scripts/19_make_response_comparison_ranked_pga.py`
+- `scripts/20_make_fas_response_database_comparison.py`
+
+Estos scripts se conservan como referencia histórica/exploratoria de comparaciones previas de respuesta/FAS. No deben usarse como base arquitectónica para Hito 3. La lógica formal de intensidades y espectros está en `src/efecto_filtrado/processing/intensities.py` y `src/efecto_filtrado/processing/response_spectra.py`.
+
+## Historical outputs
+
+- `outputs/database_replication_comparison/` es referencia de Hitos 2.5/2.6.
+- No es carpeta de validación formal de intensidades.
+- Hito 3 usará `outputs/intensity_validation/`.
+
+## Do not delete / do not move
+
+No mover ni borrar:
+- outputs históricos f_lc
+- outputs trace_scope
+- outputs/database_replication_comparison/
+- outputs/run_configs/
+- data_index/
+- tests/
+- módulos públicos pre-Hito 3:
+  - `processing/filter_sources.py`
+  - `processing/trace_scope.py`
+  - `processing/intensities.py`
+  - `processing/response_spectra.py`
+
+## Output documentation
+
+Para entender qué significa cada carpeta generada por este proyecto, en qué hito se creó y si debe preservarse o usarse para futuros hitos, consulta la documentación formal de salidas:
+
+- [docs/outputs/README.md](docs/outputs/README.md)
+- [docs/outputs/output_directory_catalog.md](docs/outputs/output_directory_catalog.md)
+- [docs/outputs/output_hito_map.md](docs/outputs/output_hito_map.md)
+- [docs/outputs/output_usage_policy.md](docs/outputs/output_usage_policy.md)
+- [docs/outputs/hito3_output_plan.md](docs/outputs/hito3_output_plan.md)
 
 ## Pre-Hito 3 methodological contracts
 

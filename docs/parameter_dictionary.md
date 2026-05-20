@@ -11,11 +11,16 @@ Estos nombres son contratos obligatorios para separar validacion contra la base,
 | `Database raw record` | Senal cruda leida directamente desde `Unprocessed_data` del H5. | Entrada de reprocesamiento propio; no se modifica la base original. |
 | `Database processed record` | Senal procesada oficial leida directamente desde `Processed_data` del H5. | Referencia para validacion y auditorias contra la base. |
 | `Database-reported filter` | `f_lc` y `f_hc` reportados por H5/flatfile. | Fuente formal de filtros para validacion contra la base. |
+| `Database-reported f_lc` | Componente low-cut del filtro reportado por la base. | Usado especificamente cuando el analisis se centra solo en la remocion de ruido de baja frecuencia. |
 | `SNR-recomputed f_lc` | `f_lc` calculado por nuestro pipeline desde ventanas, FAS, SNR y suavizado. | Fuente metodologica para replica y diagnostico, no para forzar coincidencia con la base. |
 | `Our reprocessing using database-reported filter` | Procesamiento propio del `Database raw record` usando `f_lc/f_hc` oficiales. | Modo base de validacion contra `Database processed record` e intensidades del flatfile. |
 | `Our reprocessing using SNR-recomputed filter` | Procesamiento propio del `Database raw record` usando `f_lc` recalculado desde SNR. | Modo de replica metodologica y sensibilidad. |
 | `filter_source` | Decision independiente que define de donde vienen los filtros. Valores permitidos: `h5_reported`, `snr_recomputed`, `diagnostic_variant`. | Para Hito 3 debe quedar registrado como `h5_reported` en outputs. |
 | `trace_scope` | Decision independiente que define que tramo temporal del `Database raw record` se procesa. Valores permitidos: `auto`, `full_record`, `noise_to_coda_trimmed`, `invalid_windows`. | `auto` se decide en `validation`; el modo explicito se aplica en `processing`. |
+| `intensity kernel` | Funciones base para calculo de medidas escalares desde series temporales ya procesadas. | Desacoplado de la lectura y filtrado. `processing.intensities` |
+| `response-spectrum kernel` | Funciones base para calculo de respuestas dinamicas SDOF desde acelerogramas procesados. | Desacoplado de la lectura y filtrado. `processing.response_spectra` |
+
+> **Note:** The formal Hito 3 implementation must use `processing.intensities` and `processing.response_spectra`; legacy `intensity_measures/*` modules are placeholders unless explicitly promoted in a later refactor.
 
 ## Entorno Python validado
 

@@ -1,4 +1,8 @@
-"""Compare database response spectra against spectra from processed time signals."""
+"""Compare database response spectra against spectra from processed time signals.
+
+WARNING:
+This script is retained as a historical/exploratory diagnostic from pre-Hito 3 work. It is not the formal Hito 3 validation workflow. Hito 3 must use `processing.intensities`, `processing.response_spectra`, `filter_source = h5_reported`, and `trace_scope = auto`.
+"""
 
 from __future__ import annotations
 
