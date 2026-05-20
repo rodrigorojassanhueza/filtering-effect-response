@@ -347,6 +347,48 @@ integrated_processing_audit:
       - pgv_difference
       - pga_difference
 
+integrated_processing_audit_review:
+  enabled: true
+  noise_short_duration_sec: 5.0
+  noise_high_peak_ratio: 0.20
+  noise_high_rms_ratio: 0.50
+  noise_nonstationarity_threshold: 2.0
+  p_arrival_margin_sec: 1.0
+  smoothing_confirmation_min_improvement_fraction: 0.50
+  smoothing_confirmation_max_error_log_abs: 0.10
+  filter_transfer_rmse_flag_threshold: 0.25
+  baseline_rmse_flag_threshold: 0.10
+  unit_scale_min: 0.50
+  unit_scale_max: 2.0
+
+flc_conclusion_figures:
+  enabled: true
+  output_dir: outputs/flc_conclusion_figures
+  dpi_png: 300
+  export_formats:
+    - png
+    - pdf
+    - svg
+  preferred_record_ids:
+    - chRID000098
+    - chRID000250
+    - chRID000253
+    - chRID000196
+  robust_empirical_transfer:
+    konno_b: 20
+    raw_fas_floor_percentile: 5.0
+    raw_fas_epsilon_relative: 1.0e-6
+  colors:
+    database_raw_record: "#222222"
+    database_processed_record: "#7f0000"
+    database_reported_filter: "#b2182b"
+    our_reprocessing_database_reported_filter: "#ef8a62"
+    snr_recomputed_filter: "#2166ac"
+    empirical: "#000000"
+    noise: "#7f7f7f"
+    s_window: "#f4a582"
+    invalid: "#4d4d4d"
+
 intensity_measures:
   gravity_m_s2: 9.80665
   pga_output_unit: g

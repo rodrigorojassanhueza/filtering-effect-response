@@ -39,6 +39,13 @@ python scripts/09_diagnose_flc_multi_record.py --n-records 10
 python scripts/10_diagnose_flc_causal_factors.py --n-records 10
 python scripts/11_build_flc_visual_casebook.py
 python scripts/11_run_integrated_processing_audit.py --n-records 5
+python scripts/12_review_integrated_processing_audit.py
+python scripts/13_make_flc_conclusion_figures.py
+python scripts/14_audit_trace_scope_noise_to_coda.py
+python scripts/14_audit_trace_scope_noise_to_coda.py --debug-plots
+python scripts/16_debug_trace_scope_figures.py
+python scripts/17_make_trace_scope_conclusion_figures.py
+python scripts/18_make_database_replication_comparison.py
 ```
 
 Cada script acepta rutas alternativas de configuracion:
@@ -64,6 +71,14 @@ El diagnostico causal de `f_lc` guarda ablation studies, metricas de impacto, fi
 El casebook visual de discrepancias `f_lc` guarda figuras por registro/componente, tablas locales y un reporte integrador en `outputs/flc_visual_casebook/`.
 
 La auditoria integrada de procesamiento guarda reportes por registro, auditorias por componente y resumen agregado en `outputs/integrated_processing_audit/`.
+
+La revision final de la auditoria integrada guarda tablas de decision, checklist manual y figuras de revision en `outputs/integrated_processing_audit_review/`.
+
+Las figuras finales de conclusion del bloque `f_lc` se generan en `outputs/flc_conclusion_figures/`, con exportacion PNG/PDF/SVG, captions y manifest.
+
+La auditoria de alcance temporal de traza compara reprocesamiento de registro completo contra recorte `NoiseStart`-`CodaEnd` en `outputs/trace_scope_audit/`. Con `--debug-plots`, o con `scripts/16_debug_trace_scope_figures.py`, tambien genera `plot_debug/`, `curve_diagnostics/` y `figures_debugged_v2/` para verificar curva por curva que no haya omisiones silenciosas en las figuras. Las figuras limpias de conclusion trace_scope se generan con `scripts/17_make_trace_scope_conclusion_figures.py` en `outputs/trace_scope_audit/conclusion_figures/`.
+
+La comparacion final contra datos provistos por la base se genera con `scripts/18_make_database_replication_comparison.py` en `outputs/database_replication_comparison/`. Usa `Processed_data` H5 de aceleracion, velocidad y desplazamiento, mas filtros reportados por H5. Para entrar al analisis final, un `RecordID`-componente debe tener las tres senales procesadas y `PGA_g_<componente> >= 0.1`; si falta velocidad/desplazamiento procesado o PGA queda bajo el umbral, el caso se excluye y queda reportado en `tables/excluded_database_signal_incomplete.csv`. Las figuras finales dibujan solo una curva propia en tiempo comun con la base: `Our database-time reprocessing from NoiseStart`, que toma la senal cruda desde `NoiseStart` y usa exactamente el vector temporal de `Processed_data` antes de aplicar los filtros H5. Las metricas full-record y el recorte estricto `NoiseStart`-`CodaEnd` quedan en CSV para trazabilidad. `tables/database_time_alignment.csv` reporta si la ventana temporal comun se extiende mas alla de `CodaEnd`. La comparacion de contenido de frecuencia se deriva de las dos senales procesadas en tiempo (`Database processed record` vs `Our database-time reprocessing from NoiseStart`), no de la senal cruda, y se reporta en `tables/processed_frequency_metrics.csv`.
 
 El diccionario completo de parametros esta en `docs/parameter_dictionary.md`.
 
