@@ -6,12 +6,12 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from efecto_filtrado.plotting.database_replication_plots import (
+from efecto_filtrado.io.database_replication_plots import (
     FIGURES,
     plot_representative_database_case,
     write_database_replication_figures,
 )
-from efecto_filtrado.validation.database_replication_comparison import (
+from efecto_filtrado.replication.database_replication_comparison import (
     DATABASE_TIME_COMMON,
     OUR_DATABASE_TIME_COMMON,
     PRIMARY_EVIDENCE,

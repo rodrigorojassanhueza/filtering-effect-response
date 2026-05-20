@@ -11,8 +11,8 @@ import pandas as pd
 
 from efecto_filtrado.processing.filters import butterworth_bandpass_gain
 from efecto_filtrado.processing.windows import get_windows_from_h5_metadata
-from efecto_filtrado.validation.compare_processed_signals import compare_time_series
-from efecto_filtrado.validation.flc_impact_metrics import compute_usable_period_from_flc, process_signal_with_flc
+from efecto_filtrado.replication.compare_processed_signals import compare_time_series
+from efecto_filtrado.replication.flc_impact_metrics import compute_usable_period_from_flc, process_signal_with_flc
 
 
 COMPONENTS = ["N", "E", "Z"]

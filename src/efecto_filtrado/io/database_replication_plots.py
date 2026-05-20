@@ -14,8 +14,8 @@ import numpy as np
 import pandas as pd
 
 from efecto_filtrado.processing.fas import compute_fas
-from efecto_filtrado.plotting.trace_scope_plots import COLORS, DATABASE_PROCESSED, OUR_TRIMMED
-from efecto_filtrado.validation.database_replication_comparison import (
+from efecto_filtrado.io.trace_scope_plots import COLORS, DATABASE_PROCESSED, OUR_TRIMMED
+from efecto_filtrado.replication.database_replication_comparison import (
     DATABASE_TIME_COMMON,
     OUR_DATABASE_TIME_COMMON,
 )

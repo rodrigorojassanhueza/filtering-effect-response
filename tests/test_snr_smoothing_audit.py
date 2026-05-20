@@ -1,6 +1,6 @@
 import numpy as np
 
-from efecto_filtrado.validation.snr_smoothing_audit import compute_snr_construction_curves, run_snr_smoothing_audit
+from efecto_filtrado.replication.snr_smoothing_audit import compute_snr_construction_curves, run_snr_smoothing_audit
 
 
 def _synthetic_record():

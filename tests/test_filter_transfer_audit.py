@@ -1,7 +1,7 @@
 import numpy as np
 
 from efecto_filtrado.processing.filters import butterworth_bandpass_frequency_domain
-from efecto_filtrado.validation.filter_transfer_audit import (
+from efecto_filtrado.replication.filter_transfer_audit import (
     compute_empirical_transfer,
     summarize_empirical_transfer,
 )

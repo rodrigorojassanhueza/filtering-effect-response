@@ -4,24 +4,21 @@
 
 1. **`core/database`** — ACTIVE
    Propósito: Lectura de flatfiles, metadata, intensidades y espectros reportados.
-   Módulos esperados: [módulos por documentar]
    
-2. **`replication`** — ACTIVE
+2. **`processing`** — ACTIVE
+   Propósito: Procesamiento de señales, filtros, intensidades y espectros.
+   
+3. **`replication`** — ACTIVE
    Propósito: Reproducción y validación del procesamiento tipo Bastías.
-   Módulos esperados: [módulos por documentar]
    
-3. **`directionality`** — ACTIVE
+4. **`directionality`** — ACTIVE
    Propósito: Análisis de direccionalidad, RotD, ángulos, componentes horizontales y verticales.
-   Módulos esperados: [módulos por documentar]
 
-4. **`damiani_sensitivity`** — **PLANNED**
+5. **`damiani_sensitivity`** — **PLANNED**
    Propósito: Análisis de sensibilidad de filtrado y respuesta estructural. (No existe código aún).
-   Módulos esperados: N/A
-   Referencia: DEC-003
 
-5. **`figures/reports`** — ACTIVE
-   Propósito: Generación de outputs documentados y publicables.
-   Módulos esperados: [módulos por documentar]
+6. **`io`** — ACTIVE
+   Propósito: Utilidades de entrada/salida y generación de figuras.
 
 ## Capas exploratorias / históricas
 

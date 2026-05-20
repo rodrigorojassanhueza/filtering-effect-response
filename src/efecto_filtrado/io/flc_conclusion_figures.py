@@ -19,14 +19,14 @@ from efecto_filtrado.processing.fas import compute_fas
 from efecto_filtrado.processing.filters import butterworth_bandpass_gain
 from efecto_filtrado.processing.process_bastias_single import process_single_h5_bastias
 from efecto_filtrado.processing.snr import konno_ohmachi_smooth
-from efecto_filtrado.validation.flc_conclusion_summary import (
+from efecto_filtrado.replication.flc_conclusion_summary import (
     ConclusionInputs,
     FIGURE_SPECS,
     get_h5_path,
     merge_reviewed_classification,
 )
-from efecto_filtrado.validation.flc_impact_metrics import compute_usable_period_from_flc, process_signal_with_flc
-from efecto_filtrado.validation.snr_smoothing_audit import compute_snr_construction_curves
+from efecto_filtrado.replication.flc_impact_metrics import compute_usable_period_from_flc, process_signal_with_flc
+from efecto_filtrado.replication.snr_smoothing_audit import compute_snr_construction_curves
 
 
 CONCLUSION_COLORS = {

@@ -14,14 +14,14 @@ import numpy as np
 import pandas as pd
 
 from efecto_filtrado.io.h5_reader import get_h5_record_summary, read_all_available_signals
-from efecto_filtrado.plotting.trace_scope_plots import (
+from efecto_filtrado.io.trace_scope_plots import (
     write_debugged_trace_scope_component_figure,
     write_plot_debug_outputs,
 )
 from efecto_filtrado.processing.fas import compute_fas
-from efecto_filtrado.validation.compare_processed_signals import compare_time_series
-from efecto_filtrado.validation.flc_impact_metrics import process_signal_with_flc
-from efecto_filtrado.validation.trace_scope_selection import attach_trace_scope_decisions
+from efecto_filtrado.replication.compare_processed_signals import compare_time_series
+from efecto_filtrado.replication.flc_impact_metrics import process_signal_with_flc
+from efecto_filtrado.replication.trace_scope_selection import attach_trace_scope_decisions
 
 
 COMPONENTS = ["N", "E", "Z"]

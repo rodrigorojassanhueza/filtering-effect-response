@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from efecto_filtrado.validation.audit_review import (
+from efecto_filtrado.replication.audit_review import (
     build_final_decision_table,
     build_manual_checklist,
     classify_noise_quality_issue,

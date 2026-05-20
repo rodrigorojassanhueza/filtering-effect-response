@@ -12,7 +12,7 @@ from efecto_filtrado.processing.filters import (
     butterworth_bandpass_frequency_domain,
     butterworth_bandpass_gain,
 )
-from efecto_filtrado.validation.compare_processed_signals import compare_time_series
+from efecto_filtrado.replication.compare_processed_signals import compare_time_series
 
 
 def compute_empirical_transfer(

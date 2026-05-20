@@ -12,7 +12,7 @@ import pandas as pd
 
 from efecto_filtrado.processing.snr import compute_snr, konno_ohmachi_smooth
 from efecto_filtrado.processing.windows import get_windows_from_h5_metadata
-from efecto_filtrado.validation.flc_diagnostics import find_all_snr_crossings, select_flc_with_rule
+from efecto_filtrado.replication.flc_diagnostics import find_all_snr_crossings, select_flc_with_rule
 
 
 COMPONENTS = ["N", "E", "Z"]

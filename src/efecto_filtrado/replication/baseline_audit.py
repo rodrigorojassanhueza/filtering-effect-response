@@ -14,7 +14,7 @@ from efecto_filtrado.processing.baseline import (
     fit_displacement_polynomial,
     integrate_acceleration,
 )
-from efecto_filtrado.validation.compare_processed_signals import compare_time_series
+from efecto_filtrado.replication.compare_processed_signals import compare_time_series
 
 
 def run_baseline_audit(record: dict[str, Any], component: str, config: dict[str, Any]) -> pd.DataFrame:

@@ -10,10 +10,10 @@ import numpy as np
 import pandas as pd
 
 from efecto_filtrado.processing.fas import compute_fas
-from efecto_filtrado.validation.flc_impact_metrics import process_signal_with_flc
-from efecto_filtrado.validation.compare_processed_signals import compare_time_series
-from efecto_filtrado.validation.trace_scope_audit import best_lag_samples
-from efecto_filtrado.validation.trace_scope_selection import classify_trace_scope
+from efecto_filtrado.replication.flc_impact_metrics import process_signal_with_flc
+from efecto_filtrado.replication.compare_processed_signals import compare_time_series
+from efecto_filtrado.replication.trace_scope_audit import best_lag_samples
+from efecto_filtrado.replication.trace_scope_selection import classify_trace_scope
 
 
 SIGNAL_TYPES = ["acc", "vel", "dis"]

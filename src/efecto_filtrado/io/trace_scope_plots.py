@@ -15,8 +15,8 @@ import numpy as np
 import pandas as pd
 
 from efecto_filtrado.processing.fas import compute_fas
-from efecto_filtrado.validation.curve_diagnostics import diagnose_curve_availability, diagnose_curve_overlap
-from efecto_filtrado.validation.trace_scope_selection import build_trace_scope_decision_table, decision_from_context
+from efecto_filtrado.replication.curve_diagnostics import diagnose_curve_availability, diagnose_curve_overlap
+from efecto_filtrado.replication.trace_scope_selection import build_trace_scope_decision_table, decision_from_context
 
 
 DATABASE_RAW = "Database raw record"

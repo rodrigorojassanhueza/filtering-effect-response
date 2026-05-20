@@ -10,3 +10,14 @@
 **Bloqueos encontrados**: Ninguno
 **Próximo paso recomendado**: Iniciar Hito 1
 **Commit**: hito-0: bootstrap agent handoff architecture
+
+## 2026-05-20 — Hito 0.1 — Antigravity
+**Objetivo**: Auditar y normalizar la estructura del proyecto según la "Estructura objetivo mínima".
+**Archivos creados**: Estructura `data/`, múltiples `README.md` en `outputs/`.
+**Archivos modificados**: Múltiples refactorizaciones de importaciones en `src/` y `tests/`, además de `ARCHITECTURE.md` y `HITOS.md`.
+**Tests**: Ejecutados exitosamente (141 passed, 1 skipped).
+**Outputs generados**: Reportes, READMEs y task artifacts.
+**Decisiones registradas**: Consolidación estructural, mapeo de antiguos paquetes a nuevos (`damiani` -> `damiani_sensitivity`, `validation` -> `replication`, `metadata` -> `core/database`, `plotting` -> `io`, `intensity_measures` -> `processing`). Eliminación de placeholders inactivos.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Iniciar Hito 2.7 o Hito 3A según corresponda en `HITOS.md`.
+**Commit**: hito-0.1: normalizar estructura del proyecto

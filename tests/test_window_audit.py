@@ -1,6 +1,6 @@
 import numpy as np
 
-from efecto_filtrado.validation.window_audit import (
+from efecto_filtrado.replication.window_audit import (
     compute_s_end_cav80,
     compute_window_quality_metrics,
     reconstruct_bm16_windows,

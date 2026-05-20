@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from efecto_filtrado.validation.h5_signal_availability import classify_signal_dataset_array
+from efecto_filtrado.replication.h5_signal_availability import classify_signal_dataset_array
 
 
 def test_classifies_two_row_dataset_as_valid_timeseries() -> None:

@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from efecto_filtrado.validation.trace_scope_audit import (
+from efecto_filtrado.replication.trace_scope_audit import (
     compare_trace_lengths,
     rebase_window_metadata,
     select_best_trace_scope,

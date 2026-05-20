@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from efecto_filtrado.validation.h5_diagnostics import (
+from efecto_filtrado.replication.h5_diagnostics import (
     build_signal_summary,
     compare_h5_metadata_with_master,
     resolve_single_h5_target,

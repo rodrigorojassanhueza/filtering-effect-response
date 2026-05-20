@@ -1,16 +1,16 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-20 17:10:13
+- **Fecha**: 2026-05-20 17:54:40
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: 'f096579839a0f1c1043756b861f5bab7e3dd7379'
+- **HEAD**: '807cc2da75acea9ff0bb02b24419718047ec921d'
 
 ## Últimos 3 Commits
 ```text
+807cc2d Lineamientos futos V2
+c193e5c Lineamientos futuros
 f096579 Corregir rutas H2
-a01c3d6 Limpieza H2
-3ad2afc H2.6B
 ```
 
 ## Última Sesión
@@ -161,5 +161,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-142 tests collected in 1.62s
+142 tests collected in 1.34s
 ```

@@ -4,7 +4,7 @@ import math
 
 import numpy as np
 
-from efecto_filtrado.validation.flc_diagnostics import (
+from efecto_filtrado.replication.flc_diagnostics import (
     check_frequency_grid_for_target,
     find_all_snr_crossings,
     select_flc_with_rule,

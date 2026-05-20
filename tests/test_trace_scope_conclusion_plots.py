@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from efecto_filtrado.plotting.trace_scope_conclusion_plots import FIGURES, write_trace_scope_conclusion_figures
-from efecto_filtrado.plotting.trace_scope_plots import COLORS, DATABASE_PROCESSED, OUR_FULL, OUR_TRIMMED
+from efecto_filtrado.io.trace_scope_conclusion_plots import FIGURES, write_trace_scope_conclusion_figures
+from efecto_filtrado.io.trace_scope_plots import COLORS, DATABASE_PROCESSED, OUR_FULL, OUR_TRIMMED
 
 
 def test_trace_scope_conclusion_figures_manifest_and_captions(tmp_path: Path) -> None:

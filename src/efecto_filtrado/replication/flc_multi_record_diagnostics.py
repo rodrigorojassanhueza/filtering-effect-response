@@ -12,7 +12,7 @@ import pandas as pd
 from efecto_filtrado.io.parsers import parse_vector_string
 from efecto_filtrado.processing.process_bastias_single import process_single_h5_bastias
 from efecto_filtrado.processing.windows import get_windows_from_h5_metadata, slice_signal_by_time
-from efecto_filtrado.validation.h5_signal_availability import build_per_h5_availability
+from efecto_filtrado.replication.h5_signal_availability import build_per_h5_availability
 
 
 COMPONENTS = ["N", "E", "Z"]

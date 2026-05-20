@@ -4,7 +4,7 @@ import math
 
 import pandas as pd
 
-from efecto_filtrado.validation.flc_multi_record_diagnostics import (
+from efecto_filtrado.replication.flc_multi_record_diagnostics import (
     check_h5_flc_grid_match,
     diagnose_flc_for_record,
     flc_values_are_common,

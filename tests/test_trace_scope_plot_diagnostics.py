@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from efecto_filtrado.plotting.trace_scope_plots import (
+from efecto_filtrado.io.trace_scope_plots import (
     OUR_FULL,
     OUR_TRIMMED,
     RESIDUAL_FULL,
@@ -13,7 +13,7 @@ from efecto_filtrado.plotting.trace_scope_plots import (
     write_debugged_trace_scope_component_figure,
     write_plot_debug_outputs,
 )
-from efecto_filtrado.validation.curve_diagnostics import diagnose_curve_availability, diagnose_curve_overlap
+from efecto_filtrado.replication.curve_diagnostics import diagnose_curve_availability, diagnose_curve_overlap
 
 
 def test_diagnose_curve_availability_detects_nan_inf_zero_and_negative() -> None:

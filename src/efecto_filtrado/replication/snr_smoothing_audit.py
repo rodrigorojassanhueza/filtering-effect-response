@@ -11,8 +11,8 @@ import pandas as pd
 from efecto_filtrado.processing.fas import resample_or_interpolate_fas
 from efecto_filtrado.processing.snr import compute_snr, konno_ohmachi_smooth
 from efecto_filtrado.processing.windows import get_windows_from_h5_metadata
-from efecto_filtrado.validation.flc_causal_diagnostics import compute_snr_at_reference_flc
-from efecto_filtrado.validation.flc_diagnostics import select_flc_with_rule
+from efecto_filtrado.replication.flc_causal_diagnostics import compute_snr_at_reference_flc
+from efecto_filtrado.replication.flc_diagnostics import select_flc_with_rule
 
 
 def run_snr_smoothing_audit(record: dict[str, Any], component: str, config: dict[str, Any]) -> pd.DataFrame:

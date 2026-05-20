@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from efecto_filtrado.validation.flc_causal_diagnostics import (
+from efecto_filtrado.replication.flc_causal_diagnostics import (
     best_variant_by_record_component,
     classify_flc_discrepancy,
     compute_implied_threshold_at_h5,

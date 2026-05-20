@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from efecto_filtrado.validation.processing_audit import (
+from efecto_filtrado.replication.processing_audit import (
     audit_time_alignment_and_units,
     classify_processing_discrepancy,
     select_records_for_integrated_audit,

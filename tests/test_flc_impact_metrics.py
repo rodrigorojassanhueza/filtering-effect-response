@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from efecto_filtrado.validation.flc_impact_metrics import (
+from efecto_filtrado.replication.flc_impact_metrics import (
     compare_filter_gain,
     compute_usable_period_from_flc,
 )

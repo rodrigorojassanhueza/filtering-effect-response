@@ -1,6 +1,6 @@
 import numpy as np
 
-from efecto_filtrado.validation.baseline_audit import audit_baseline_variants, polynomial_fit_diagnostics
+from efecto_filtrado.replication.baseline_audit import audit_baseline_variants, polynomial_fit_diagnostics
 
 
 def test_audit_baseline_variants_returns_rows():

@@ -6,11 +6,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from efecto_filtrado.plotting.flc_conclusion_figures import (
+from efecto_filtrado.io.flc_conclusion_figures import (
     CONCLUSION_COLORS,
     compute_robust_empirical_transfer,
 )
-from efecto_filtrado.validation.flc_conclusion_summary import (
+from efecto_filtrado.replication.flc_conclusion_summary import (
     FIGURE_SPECS,
     build_figure_manifest,
     compute_tusable,
@@ -93,7 +93,7 @@ def test_captions_are_generated_for_all_figures(tmp_path: Path) -> None:
 
 
 def test_ambiguous_legend_phrases_are_not_used() -> None:
-    source = Path("src/efecto_filtrado/plotting/flc_conclusion_figures.py").read_text(encoding="utf-8")
+    source = Path("src/efecto_filtrado/io/flc_conclusion_figures.py").read_text(encoding="utf-8")
     ambiguous = [
         "H5 flc",
         "reproc H5 flc",

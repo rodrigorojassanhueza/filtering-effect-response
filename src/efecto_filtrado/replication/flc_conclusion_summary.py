@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from efecto_filtrado.validation.flc_impact_metrics import compute_usable_period_from_flc
+from efecto_filtrado.replication.flc_impact_metrics import compute_usable_period_from_flc
 
 
 FIGURE_SPECS = [
