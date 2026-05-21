@@ -24,25 +24,22 @@ import yaml
 
 from _common import PROJECT_ROOT, add_config_arguments, load_config_from_args, save_direct_run_artifacts
 from efecto_filtrado.io.flatfiles import load_all_flatfiles
-from efecto_filtrado.processing.process_bastias_single import process_single_h5_bastias
+from efecto_filtrado.io.h5_reader import get_h5_record_summary, read_all_available_signals
 from efecto_filtrado.processing.intensities import compute_intensity_set
 from efecto_filtrado.processing.response_spectra import compute_pseudo_spectral_acceleration
+from efecto_filtrado.replication.database_replication_comparison import build_lag_corrected_candidate_from_arrays
 from efecto_filtrado.replication.flatfile_intensity_mapping import (
     extract_flatfile_intensities_for_record,
     compare_record_intensities,
 )
 
 COMPONENTS = ["N", "E", "Z"]
-# Only raw acc and processed acc are needed:
-# - raw acc: to process from scratch
-# - processed acc: to get the database time grid (database_time_common)
-# processed vel/dis are placeholders in most H5 files; we integrate them ourselves.
 SIGNAL_KEYS_REQUIRED = (
     [f"raw_{c}_acc" for c in COMPONENTS]
     + [f"processed_{c}_acc" for c in COMPONENTS]
 )
 UNIT_CONSISTENCY_TOLERANCE = 0.25
-GRAVITY_CMS2 = 980.665  # cm/s²
+GRAVITY_SI = 9.80665  # m/s² — canonical flow always operates in SI units
 
 
 # ---------------------------------------------------------------------------
@@ -139,7 +136,10 @@ def run_pilot() -> None:
     runtime_rows: list[dict[str, Any]] = []
     manifest_rows: list[dict[str, Any]] = []
 
-    gravity = GRAVITY_CMS2
+    h5_config = {
+        "component_labels": COMPONENTS,
+        "signal_units_assumed": {"acc": "m/s^2", "vel": "m/s", "dis": "m"},
+    }
 
     for rec_dict in accepted_rows:
         record_id = str(rec_dict["RecordID"])
@@ -152,116 +152,100 @@ def run_pilot() -> None:
 
         t_rec_start = time.monotonic()
         try:
-            processed = process_single_h5_bastias(h5_path, config)
-            processing_ok = True
-            processing_error = ""
+            summary = get_h5_record_summary(h5_path, h5_config=h5_config)
+            signals = read_all_available_signals(h5_path, h5_config=h5_config)
         except Exception as exc:
-            processing_ok = False
-            processing_error = str(exc)
-            failure_log.append({
-                "RecordID": record_id,
-                "stage": "process_single_h5_bastias",
-                "error": processing_error,
-            })
-            run_status.append({
-                "RecordID": record_id,
-                "status": "FAILED_PROCESSING",
-                "components_ok": 0,
-                "error": processing_error,
-            })
-            runtime_rows.append({
-                "RecordID": record_id,
-                "elapsed_s": time.monotonic() - t_rec_start,
-                "status": "FAILED",
-            })
-            print(f"  FAILED {record_id}: {processing_error[:80]}")
+            failure_log.append({"RecordID": record_id, "stage": "h5_read", "error": str(exc)})
+            run_status.append({"RecordID": record_id, "status": "FAILED_H5_READ", "components_ok": 0, "error": str(exc)})
+            runtime_rows.append({"RecordID": record_id, "elapsed_s": time.monotonic() - t_rec_start, "status": "FAILED"})
+            print(f"  FAILED {record_id} (H5 read): {exc!s:.80}")
             continue
 
-        # Collect which components produced valid output
+        # Filter/window metadata comes from master_record_index (suffix _h5),
+        # not from the H5 file itself (those fields are often NaN in raw H5).
+        noise_start = _safe_float(rec_dict.get("NoiseStart_h5"))
+        # Without timing_metadata_keys in h5_config, the reader creates synthetic
+        # time as sample indices [0, 1, ..., N-1]. Multiply by dt_h5 to get seconds.
+        # Acceleration is stored in cm/s²; divide by 100 to get m/s².
+        dt_h5 = _safe_float(rec_dict.get("dt_h5"))
+
         components_ok = 0
         components_requiring_review: list[str] = []
-
-        # Build unit scale from PGA check (same logic as script 22)
         flatfile_tn = flatfile_data.get("Tn")
-
         recomputed_data: dict[str, Any] = {}
         if flatfile_tn is not None:
             recomputed_data["Tn"] = np.array(flatfile_tn)
 
         for comp in COMPONENTS:
-            if comp not in processed.components:
-                continue
-            res = processed.components[comp]
-            if res.status != "OK" or res.acc_corrected.size == 0:
+            raw_key = f"raw_{comp}_acc"
+            ref_key = f"processed_{comp}_acc"
+            if raw_key not in signals or ref_key not in signals:
                 components_requiring_review.append(comp)
                 continue
-            if res.vel_corrected.size == 0 or res.disp_corrected.size == 0:
+
+            raw_time = signals[raw_key]["time"] * dt_h5    # sample index → seconds
+            raw_acc = signals[raw_key]["values"] / 100.0   # cm/s² → m/s²
+            ref_time = signals[ref_key]["time"] * dt_h5    # sample index → seconds
+            ref_acc = signals[ref_key]["values"] / 100.0   # cm/s² → m/s²
+            flc = _safe_float(rec_dict.get(f"f_lc_{comp}_h5"))
+            fhc = _safe_float(rec_dict.get(f"f_hc_{comp}_h5"))
+
+            try:
+                candidate, cand_status = build_lag_corrected_candidate_from_arrays(
+                    raw_time, raw_acc, ref_time, ref_acc,
+                    noise_start=noise_start, flc=flc, fhc=fhc, config=config,
+                )
+            except Exception as exc:
+                failure_log.append({"RecordID": record_id, "stage": f"canonical_{comp}", "error": str(exc)})
+                components_requiring_review.append(comp)
+                continue
+
+            if not candidate:
+                failure_log.append({"RecordID": record_id, "stage": f"canonical_{comp}", "error": cand_status})
                 components_requiring_review.append(comp)
                 continue
 
             try:
                 intensities = compute_intensity_set(
-                    time=res.time,
-                    acc=res.acc_corrected,
-                    vel=res.vel_corrected,
-                    dis=res.disp_corrected,
-                    gravity=gravity / 100.0,
+                    time=candidate["time"],
+                    acc=candidate["acc"],
+                    vel=candidate["vel"],
+                    dis=candidate["dis"],
+                    gravity=GRAVITY_SI,
                 )
             except Exception as exc:
-                failure_log.append({
-                    "RecordID": record_id,
-                    "stage": f"compute_intensity_set_{comp}",
-                    "error": str(exc),
-                })
+                failure_log.append({"RecordID": record_id, "stage": f"compute_intensity_set_{comp}", "error": str(exc)})
                 components_requiring_review.append(comp)
                 continue
 
-            recomputed_data[f"PGA_{comp}"] = intensities.pga
-            recomputed_data[f"PGV_{comp}"] = intensities.pgv if intensities.pgv is not None else -999.0
+            # Canonical units: acc in m/s², vel in m/s, dis in m
+            # Flatfile: PGA in g, PGV in cm/s, CAV in m/s, Tm in s
+            recomputed_data[f"PGA_{comp}"] = intensities.pga / GRAVITY_SI
+            recomputed_data[f"PGV_{comp}"] = (intensities.pgv * 100.0) if intensities.pgv is not None else -999.0
             recomputed_data[f"PGD_{comp}"] = intensities.pgd if intensities.pgd is not None else -999.0
             recomputed_data[f"CAV_{comp}"] = intensities.cav
             recomputed_data[f"Arias_{comp}"] = intensities.arias_intensity
-            recomputed_data[f"Tm_{comp}"] = (
-                intensities.mean_period if intensities.mean_period is not None else -999.0
-            )
+            recomputed_data[f"Tm_{comp}"] = intensities.mean_period if intensities.mean_period is not None else -999.0
 
             if flatfile_tn is not None and len(flatfile_tn) > 0:
                 try:
                     psa = compute_pseudo_spectral_acceleration(
-                        time=res.time,
-                        acc=res.acc_corrected,
+                        time=candidate["time"],
+                        acc=candidate["acc"],
                         periods=np.array(flatfile_tn),
                         damping=0.05,
                     )
-                    recomputed_data[f"PSa_{comp}"] = psa
+                    recomputed_data[f"PSa_{comp}"] = np.asarray(psa) / GRAVITY_SI
                 except Exception as exc:
-                    failure_log.append({
-                        "RecordID": record_id,
-                        "stage": f"compute_psa_{comp}",
-                        "error": str(exc),
-                    })
+                    failure_log.append({"RecordID": record_id, "stage": f"compute_psa_{comp}", "error": str(exc)})
 
             components_ok += 1
 
-        # Auto unit scale: if recomputed PGA is ~100x smaller, assume cm/s² input
-        unit_scale = 1.0
-        pga_n_flat = _safe_float(flatfile_data.get("PGA_N"))
-        if pga_n_flat > 0 and f"PGA_N" in recomputed_data:
-            pga_recomp_g = recomputed_data["PGA_N"] / gravity
-            if pga_recomp_g > 0 and (pga_recomp_g / pga_n_flat) < 0.1:
-                unit_scale = 100.0
-
-        # PGA/PSa: recomputed in native acc units → g (divide by gravity in same units)
-        # PGV: recomputed in native vel units (cm/s for cm/s² rec, m/s for m/s² rec)
-        #   flatfile PGV_cms is in cm/s → unit_scale converts: 1.0 (cm/s²) or 100 (m/s²→cm/s)
-        # CAV: recomputed in native acc-unit × s (cm/s or m/s)
-        #   flatfile CAV_ms is in m/s → unit_scale/100 converts: 0.01 (cm→m) or 1.0 (m/s stays)
-        conversion = {
-            f"PGA_{c}": unit_scale / gravity for c in COMPONENTS
-        }
-        conversion.update({f"PSa_{c}": unit_scale / gravity for c in COMPONENTS})
-        conversion.update({f"PGV_{c}": unit_scale for c in COMPONENTS})
-        conversion.update({f"CAV_{c}": unit_scale / 100.0 for c in COMPONENTS})
+        # All values already in flatfile units — conversion factors are all 1.0
+        conversion = {f"PGA_{c}": 1.0 for c in COMPONENTS}
+        conversion.update({f"PSa_{c}": 1.0 for c in COMPONENTS})
+        conversion.update({f"PGV_{c}": 1.0 for c in COMPONENTS})
+        conversion.update({f"CAV_{c}": 1.0 for c in COMPONENTS})
 
         try:
             comparison = compare_record_intensities(recomputed_data, flatfile_data, conversion)
@@ -355,7 +339,7 @@ def run_pilot() -> None:
             "dt_h5": _safe_float(rec_dict.get("dt_h5")),
             "processing_status": record_status,
             "components_ok": components_ok,
-            "unit_scale_applied": unit_scale,
+            "unit_scale_applied": 1.0,
         })
 
         print(f"  OK {record_id} ({components_ok}/3 components, {elapsed:.1f}s)")

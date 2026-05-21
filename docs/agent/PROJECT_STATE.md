@@ -1,20 +1,20 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-21 09:07:31
+- **Fecha**: 2026-05-21 11:14:27
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: 'a219c713fa2853520de7f1b7ec12c56fafc196c5'
+- **HEAD**: '0400fbfeb35c39bdb40d14d602650539a5481f56'
 
 ## Últimos 3 Commits
 ```text
+0400fbf H3C.1
 a219c71 H3C-100-records
 a5aeab6 h3b.1
-d410647 3a.1
 ```
 
 ## Última Sesión
-## 2026-05-20 — Documentación operativa — Nombres ordinales
+## 2026-05-21 — Hito 3D — Reporte y chequeo visual
 
 ## Tests Descubiertos
 ```text
@@ -200,5 +200,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-181 tests collected in 1.45s
+181 tests collected in 1.28s
 ```

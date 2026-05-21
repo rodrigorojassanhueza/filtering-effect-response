@@ -141,6 +141,180 @@ def build_database_time_common_candidate(
     return candidate, {**base, "status": "OK", "time_vector_matches_database_boolean": matches, "notes": notes}
 
 
+def build_lag_corrected_candidate_from_arrays(
+    raw_time: np.ndarray,
+    raw_acc: np.ndarray,
+    ref_time: np.ndarray,
+    ref_acc: np.ndarray,
+    *,
+    noise_start: float,
+    flc: float,
+    fhc: float,
+    config: dict[str, Any],
+) -> tuple[dict[str, np.ndarray], str]:
+    """Canonical per-component processing: database_time_common with lag correction.
+
+    Replicates the Hito 3A flow with flat array inputs instead of context dicts.
+    Returns (candidate_dict, status_str). The candidate dict has keys
+    time/acc/vel/dis in the same units as the input acceleration.
+
+    Steps:
+    1. Interpolate raw acc on H5 Processed_data time grid starting at NoiseStart.
+    2. Filter with H5-reported flc/fhc and apply baseline correction.
+    3. Cross-correlate candidate acc vs ref_acc to detect a time lag.
+    4. If lag > 0.5 sample: reprocess with raw_window_start = NoiseStart + lag*dt.
+    5. Keep the candidate with better correlation/RMSE against ref_acc.
+    """
+    raw_t = np.asarray(raw_time, dtype=float)
+    raw_a = np.asarray(raw_acc, dtype=float)
+    ref_t = np.asarray(ref_time, dtype=float)
+    ref_a = np.asarray(ref_acc, dtype=float)
+
+    initial = _build_flat_database_time_candidate(
+        raw_t, raw_a, ref_t, noise_start=noise_start, flc=flc, fhc=fhc, config=config
+    )
+    if not initial:
+        return {}, "FAILED_INITIAL_CANDIDATE"
+
+    dt = _median_dt_array(ref_t)
+    if not (np.isfinite(dt) and dt > 0):
+        return initial, "OK_NO_DT"
+
+    lag = best_lag_samples(ref_t, initial["acc"], ref_t, ref_a)
+    if not np.isfinite(lag) or abs(lag) <= 0.5:
+        return initial, "NOT_NEEDED_ZERO_LAG"
+
+    raw_start_offset = float(lag) * dt
+    corrected, failure = _reprocess_flat_with_raw_start_offset(
+        raw_t, raw_a, ref_t,
+        raw_start_offset=raw_start_offset,
+        noise_start=noise_start, flc=flc, fhc=fhc, config=config,
+    )
+    if failure or not corrected:
+        return initial, f"REJECTED_{failure or 'LAG_CORRECTION_FAILED'}"
+
+    original_metrics = compare_time_series(ref_t, initial["acc"], ref_t, ref_a)
+    corrected_metrics = compare_time_series(ref_t, corrected["acc"], ref_t, ref_a)
+    original_lag_post = best_lag_samples(ref_t, initial["acc"], ref_t, ref_a)
+    corrected_lag_post = best_lag_samples(ref_t, corrected["acc"], ref_t, ref_a)
+
+    if _lag_correction_improves(original_metrics, original_lag_post, corrected_metrics, corrected_lag_post):
+        return corrected, "APPLIED"
+    return initial, "REJECTED_NO_IMPROVEMENT"
+
+
+def _build_flat_database_time_candidate(
+    raw_time: np.ndarray,
+    raw_acc: np.ndarray,
+    ref_time: np.ndarray,
+    *,
+    noise_start: float,
+    flc: float,
+    fhc: float,
+    config: dict[str, Any],
+) -> dict[str, np.ndarray]:
+    """Build database_time_common candidate from flat arrays (no context dict)."""
+    failure = _database_time_candidate_failure(ref_time, raw_time, raw_acc, noise_start, flc, fhc)
+    if failure:
+        return {}
+    ref_relative = ref_time - ref_time[0]
+    target_raw_time = noise_start + ref_relative
+    raw_start = float(np.nanmin(target_raw_time))
+    raw_end = float(np.nanmax(target_raw_time))
+    raw_min = float(np.nanmin(raw_time))
+    raw_max = float(np.nanmax(raw_time))
+    if raw_start < raw_min or raw_end > raw_max:
+        return {}
+    order = np.argsort(raw_time)
+    raw_time_sorted = raw_time[order]
+    raw_acc_sorted = raw_acc[order]
+    finite = np.isfinite(raw_time_sorted) & np.isfinite(raw_acc_sorted)
+    raw_time_sorted = raw_time_sorted[finite]
+    raw_acc_sorted = raw_acc_sorted[finite]
+    if raw_time_sorted.size < 2:
+        return {}
+    acc_on_db_time = np.interp(target_raw_time, raw_time_sorted, raw_acc_sorted)
+    processing = config.get("processing", config)
+    if processing.get("demean", {}).get("remove_mean_before_filter", True):
+        acc_on_db_time = acc_on_db_time - float(np.nanmean(acc_on_db_time))
+    try:
+        return process_signal_with_flc(ref_time, acc_on_db_time, flc=flc, fhc=fhc, config=config)
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _reprocess_flat_with_raw_start_offset(
+    raw_time: np.ndarray,
+    raw_acc: np.ndarray,
+    ref_time: np.ndarray,
+    *,
+    raw_start_offset: float,
+    noise_start: float,
+    flc: float,
+    fhc: float,
+    config: dict[str, Any],
+) -> tuple[dict[str, np.ndarray], str]:
+    """Reprocess with raw window start shifted by raw_start_offset seconds."""
+    raw_window_start = noise_start + raw_start_offset
+    ref_relative = ref_time - ref_time[0]
+    target_raw_time = raw_window_start + ref_relative
+    raw_min = float(np.nanmin(raw_time))
+    raw_max = float(np.nanmax(raw_time))
+    if target_raw_time[0] < raw_min or target_raw_time[-1] > raw_max:
+        return {}, "SKIPPED_LAG_CORRECTED_WINDOW_OUTSIDE_RAW"
+    order = np.argsort(raw_time)
+    raw_time_sorted = raw_time[order]
+    raw_acc_sorted = raw_acc[order]
+    finite = np.isfinite(raw_time_sorted) & np.isfinite(raw_acc_sorted)
+    raw_time_sorted = raw_time_sorted[finite]
+    raw_acc_sorted = raw_acc_sorted[finite]
+    if raw_time_sorted.size < 2:
+        return {}, "SKIPPED_RAW_SIGNAL_NONFINITE"
+    acc_on_db_time = np.interp(target_raw_time, raw_time_sorted, raw_acc_sorted)
+    processing = config.get("processing", config)
+    if processing.get("demean", {}).get("remove_mean_before_filter", True):
+        acc_on_db_time = acc_on_db_time - float(np.nanmean(acc_on_db_time))
+    try:
+        return process_signal_with_flc(ref_time, acc_on_db_time, flc=flc, fhc=fhc, config=config), ""
+    except Exception as exc:  # noqa: BLE001
+        return {}, f"FAILED_LAG_CORRECTED_REPROCESSING:{exc}"
+
+
+def _lag_correction_improves(
+    original_metrics: dict[str, Any],
+    original_lag: float,
+    corrected_metrics: dict[str, Any],
+    corrected_lag: float,
+) -> bool:
+    original_corr = _safe_float(original_metrics.get("correlation"))
+    corrected_corr = _safe_float(corrected_metrics.get("correlation"))
+    original_rmse = _safe_float(original_metrics.get("rmse"))
+    corrected_rmse = _safe_float(corrected_metrics.get("rmse"))
+    original_abs_lag = abs(_safe_float(original_lag))
+    corrected_abs_lag = abs(_safe_float(corrected_lag))
+    if not (np.isfinite(corrected_corr) and np.isfinite(corrected_rmse) and np.isfinite(corrected_abs_lag)):
+        return False
+    if not np.isfinite(original_corr):
+        original_corr = -math.inf
+    if not np.isfinite(original_rmse):
+        original_rmse = math.inf
+    if not np.isfinite(original_abs_lag):
+        original_abs_lag = math.inf
+    lag_improved = corrected_abs_lag < original_abs_lag
+    corr_improved = corrected_corr > original_corr + 0.01
+    rmse_not_worse = corrected_rmse <= original_rmse * 1.05
+    return bool((lag_improved or corr_improved) and rmse_not_worse)
+
+
+def _median_dt_array(time: np.ndarray) -> float:
+    arr = np.asarray(time, dtype=float)
+    if arr.size < 2:
+        return math.nan
+    diffs = np.diff(arr)
+    finite = diffs[np.isfinite(diffs)]
+    return float(np.median(finite)) if finite.size > 0 else math.nan
+
+
 def build_database_replication_comparison(
     contexts: list[dict[str, Any]],
     summary_df: pd.DataFrame | None = None,

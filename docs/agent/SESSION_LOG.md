@@ -174,3 +174,14 @@
 **Bloqueos encontrados**: Ninguno.
 **Próximo paso recomendado**: Mantener prefijos `NN_` en todo script operativo y output reproducible nuevo.
 **Commit**: docs: estandarizar nombres
+
+## 2026-05-21 — Hito 3D — Reporte y chequeo visual
+**Objetivo**: Consolidar la validación de Hito 3 post-correcciones 3C.1 y generar chequeo visual mínimo para 4 registros representativos.
+**Archivos creados**: `scripts/32_hito_3d_aggregate_summaries.py`, `scripts/33_hito_3d_visual_check_records.py`, `scripts/34_hito_3d_generate_report.py`, `outputs/16_hito_3c1_targeted_fixes/` (generado al ejecutar scripts 29-31 por primera vez sobre datos reales), `outputs/17_hito_3d_validation_report/` (todos los outputs del hito).
+**Archivos modificados**: `scripts/30_hito_3c1_rerun_affected_cases.py` (fix Unicode arrow en Windows), `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `python -m compileall src` exitoso. `pytest -q`: 180 passed, 1 skipped.
+**Outputs generados**: `hito3d_intensity_summary_final.csv` (12 intensidades), `hito3d_spectral_summary_final.csv` (22 periodos), `hito3d_outlier_inventory.csv` (224 componentes), `hito3d_failure_modes_summary.csv` (6 categorías), `hito3d_record_selection_criteria.csv`, `hito3d_validation_report.md`. Figuras agregadas (scatter PGA/PGV/CAV/Tm, error vs Tn, tier distribution, category distribution, fix Tm antes/después) con CSV fuente. Chequeo visual para 4 registros (chRID000042 bien reproducido, chRID000031 discrepancia moderada, chRID000206 outlier extremo, chRID000250 caso diverso ShallowCrust): figuras de acc/vel/dis/waveforms, FAS y espectro reportado vs recalculado por componente, con CSV fuente. Unit_scale corregido para registros en cm/s² (chRID000206 y chRID000250 detectan 100.0 correctamente).
+**Decisiones registradas**: Ninguna nueva en DECISIONS.md. Hallazgo relevante registrado en reporte: FIX-02 (baseline zero-time) no redujo errores de PGV/PGD en categoría `integracion_vel_dis`; causa raíz pendiente para sesión futura.
+**Bloqueos encontrados**: (1) `outputs/16_hito_3c1_targeted_fixes/` no existía — necesario generarlo ejecutando scripts 29-31 antes de proceder. (2) Script 30 tenía Unicode arrow (→, ✓) que crashea en Windows cp1252 — reemplazado por ASCII. (3) Detección de unit_scale en script 33 leía columna incorrecta (`PGA_N` en vez de `PGA_g_N`) — corregido usando `extract_flatfile_intensities_for_record`.
+**Próximo paso recomendado**: Hito 3E. PGA/CAV/Tm quedan bien reproducidos (medianas <7% post-FIX-01). PGV/PGD con discrepancia alta pendiente de investigar (causa raíz de `integracion_vel_dis`). Los 22 casos `componente_orientacion` y 24 `causa_no_identificada` requieren checklist manual antes de cualquier análisis metodológico que dependa de señales individuales.
+**Commit**: hito-3d: reporte validacion y chequeo visual
