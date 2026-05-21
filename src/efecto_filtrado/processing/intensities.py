@@ -265,7 +265,7 @@ def compute_intensity_set(
         significant_duration_start_5=durations.t_5,
         significant_duration_75=durations.t_75,
         significant_duration_95=durations.t_95,
-        mean_period=compute_mean_period(time, acc),
+        mean_period=compute_mean_period(time, acc, freq_min=0.25, freq_max=25.0),
         units_acceleration=units_acceleration,
         units_velocity=units_velocity_out,
         units_displacement=units_displacement_out,

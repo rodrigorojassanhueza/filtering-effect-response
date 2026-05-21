@@ -71,6 +71,7 @@ def apply_polynomial_baseline_correction(
 ) -> dict[str, np.ndarray]:
     """Apply BM16-style polynomial displacement baseline correction."""
     time_arr = np.asarray(time, dtype=float)
+    time_zero = time_arr - time_arr[0]  # zero-based: P(0)=0 at the signal start
     acc_arr = np.asarray(acc_filtered, dtype=float)
     vel_raw, disp_raw = integrate_acceleration(
         acc_arr,
@@ -78,9 +79,9 @@ def apply_polynomial_baseline_correction(
         initial_velocity=initial_velocity,
         initial_displacement=initial_displacement,
     )
-    coeffs = fit_displacement_polynomial(time_arr, disp_raw, order=order, constrain_0_1=constrain_0_1)
-    poly_disp = evaluate_polynomial(time_arr, coeffs)
-    poly_acc_correction = second_derivative_polynomial(time_arr, coeffs)
+    coeffs = fit_displacement_polynomial(time_zero, disp_raw, order=order, constrain_0_1=constrain_0_1)
+    poly_disp = evaluate_polynomial(time_zero, coeffs)
+    poly_acc_correction = second_derivative_polynomial(time_zero, coeffs)
     acc_corrected = acc_arr - poly_acc_correction
     vel_corrected, disp_corrected = integrate_acceleration(
         acc_corrected,

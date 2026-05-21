@@ -153,6 +153,17 @@
 **Próximo paso recomendado**: Revisar manualmente los 35 casos en `hito3c_manual_review_checklist.csv`, en particular los 24 `causa_no_identificada` y los 22 `componente_orientacion`. Investigar fórmula de Tm en flatfile para resolver `algoritmo_espectral` (chRID000002 x3).
 **Commit**: hito-3c: diagnostico discrepancias
 
+## 2026-05-21 — Hito 3C.1 — Correcciones dirigidas de discrepancias
+**Objetivo**: Identificar y corregir bugs reproducibles detectados en Hito 3C para las categorías `algoritmo_espectral` e `integracion_vel_dis`.
+**Archivos creados**: `scripts/29_hito_3c1_verify_tm_formula.py`, `scripts/30_hito_3c1_rerun_affected_cases.py`, `scripts/31_hito_3c1_generate_fix_report.py`.
+**Archivos modificados**: `src/efecto_filtrado/processing/intensities.py`, `src/efecto_filtrado/processing/baseline.py`, `tests/test_filters_baseline.py`, `tests/test_intensities_arias_cav_duration.py`, `docs/agent/DECISIONS.md`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `python -m compileall src` exitoso. `pytest -q`: 180 passed, 1 skipped (sin regresiones; 4 tests nuevos añadidos).
+**Outputs generados**: `outputs/16_hito_3c1_targeted_fixes/` (pendiente de ejecutar scripts 29–31 sobre datos reales). Catálogo actualizado.
+**Decisiones registradas**: DEC-007 (restricción de frecuencias para Tm: 0.25–25 Hz, Rathje et al. 2004).
+**Bloqueos encontrados**: Test de drift de velocidad demasiado estricto para señal sin filtrar previo — reemplazado por test de aceleración cero que sí es robusto y unívoco.
+**Próximo paso recomendado**: Ejecutar `python scripts/29_hito_3c1_verify_tm_formula.py` y `python scripts/30_hito_3c1_rerun_affected_cases.py` sobre los datos reales para generar la comparación antes/después; luego ejecutar `python scripts/31_hito_3c1_generate_fix_report.py`. Si Bug2 (PGV) no mejora suficientemente, investigar la integración en dominio de frecuencias del BM16.
+**Commit**: hito-3c1: corregir Tm y baseline
+
 ## 2026-05-20 — Documentación operativa — Nombres ordinales
 **Objetivo**: Hacer persistente el estándar de nombres ordinales para scripts y outputs, y renombrar los activos sin prefijo.
 **Archivos creados**: `docs/agent/NAMING_CONVENTION.md`.

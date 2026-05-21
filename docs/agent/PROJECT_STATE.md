@@ -1,16 +1,16 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-21 00:55:15
+- **Fecha**: 2026-05-21 09:07:31
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: 'a5aeab68af8075e73d3272d6a04296013c75bb3e'
+- **HEAD**: 'a219c713fa2853520de7f1b7ec12c56fafc196c5'
 
 ## Últimos 3 Commits
 ```text
+a219c71 H3C-100-records
 a5aeab6 h3b.1
 d410647 3a.1
-95b0a2d hito-3b: add time series plots for final validation
 ```
 
 ## Última Sesión
@@ -80,6 +80,8 @@ tests/test_filters_baseline.py::test_highpass_reduces_low_frequency_signal
 tests/test_filters_baseline.py::test_lowpass_reduces_high_frequency_signal
 tests/test_filters_baseline.py::test_integration_preserves_length
 tests/test_filters_baseline.py::test_constrained_polynomial_has_zero_constant_and_linear_terms
+tests/test_filters_baseline.py::test_apply_polynomial_baseline_with_offset_time_gives_zero_initial_velocity
+tests/test_filters_baseline.py::test_apply_polynomial_baseline_zero_acc_gives_zero_correction
 tests/test_flatfile_intensity_mapping.py::test_map_peak_intensity_matches
 tests/test_flatfile_intensity_mapping.py::test_map_peak_intensity_missing
 tests/test_flatfile_intensity_mapping.py::test_map_spectral_vectors_exact_match
@@ -124,6 +126,8 @@ tests/test_intensities_arias_cav_duration.py::test_arias_cumulative_returns_norm
 tests/test_intensities_arias_cav_duration.py::test_significant_duration_constant_acceleration_is_linear
 tests/test_intensities_arias_cav_duration.py::test_compute_intensity_set_allows_missing_velocity_and_displacement
 tests/test_intensities_arias_cav_duration.py::test_compute_mean_period_for_sinusoid_is_close_to_period
+tests/test_intensities_arias_cav_duration.py::test_compute_mean_period_frequency_limits_exclude_out_of_band_energy
+tests/test_intensities_arias_cav_duration.py::test_compute_intensity_set_tm_uses_025_to_25_hz_range
 tests/test_intensities_peaks.py::test_compute_pga_simple_array
 tests/test_intensities_peaks.py::test_compute_pgv_simple_array
 tests/test_intensities_peaks.py::test_compute_pgd_simple_array
@@ -196,5 +200,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-177 tests collected in 1.31s
+181 tests collected in 1.45s
 ```

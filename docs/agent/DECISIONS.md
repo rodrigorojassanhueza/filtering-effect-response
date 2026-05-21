@@ -36,6 +36,15 @@
 - Estado: Activa
 - No confundir con: Cambios de unidades, filtros, ventanas manuales o edición de datos originales.
 
+## DEC-007 — tm_frequency_range
+- Fecha: 2026-05-21
+- Hito: 3C.1
+- Decisión: `compute_mean_period` se llama con `freq_min=0.25 Hz, freq_max=25.0 Hz` (definición Rathje et al. 2004 / PEER NGA).
+- Motivo: Sin restricción de frecuencia, energía de baja frecuencia (< 0.25 Hz) presente en registros procesados con f_lc=0.02 Hz domina la suma ponderada y sobreestima Tm en 112–244%. La restricción estándar corresponde a lo reportado en el flatfile de Bastías.
+- Consecuencia: Tm calculado a partir de Hito 3C.1 es comparable con el flatfile; resultados anteriores al fix son no comparables para `algoritmo_espectral`.
+- Estado: Activa
+- No confundir con: Restricción de frecuencias para FAS/SNR (que usan rangos distintos).
+
 ## DEC-006 — ordinal_naming_for_scripts_and_outputs
 - Fecha: 2026-05-20
 - Hito: Documentación operativa

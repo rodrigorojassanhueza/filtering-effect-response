@@ -16,6 +16,8 @@
 
 | `outputs/15_hito_3c_discrepancy_diagnostics/` | ACTIVO | `scripts/26_hito_3c_outlier_triage.py` + `scripts/27_hito_3c_classify_discrepancies.py` + `scripts/28_hito_3c_diagnostic_report.py` | Diagnóstico de discrepancias y outliers del piloto 3B: triaje por nivel (critical/high/moderate/acceptable), clasificación en 11 categorías (filter_source, integracion_vel_dis, algoritmo_espectral, componente_orientacion, causa_no_identificada, etc.), figuras diagnósticas con CSV fuente, paneles per-record para top-15 outliers, checklist de revisión manual y reporte consolidado en Markdown. |
 
+| `outputs/16_hito_3c1_targeted_fixes/` | ACTIVO | `scripts/29_hito_3c1_verify_tm_formula.py` + `scripts/30_hito_3c1_rerun_affected_cases.py` + `scripts/31_hito_3c1_generate_fix_report.py` | Correcciones dirigidas Hito 3C.1: diagnóstico de Bug1 (Tm sin restricción de frecuencia) y Bug2 (tiempo no zero-based en corrección polinomial de baseline), re-ejecución de 26 casos afectados (7 algoritmo_espectral + 19 integracion_vel_dis), comparación antes/después por intensidad, fix log y reporte consolidado. |
+
 ## Outputs históricos (evidencia, no inputs)
 
 Marcados como "do-not-touch" generados en validaciones previas (Hito 2.5/2.6):
