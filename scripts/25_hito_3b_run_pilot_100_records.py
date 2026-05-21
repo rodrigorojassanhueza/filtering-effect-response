@@ -166,7 +166,6 @@ def run_pilot() -> None:
         noise_start = _safe_float(rec_dict.get("NoiseStart_h5"))
         # Without timing_metadata_keys in h5_config, the reader creates synthetic
         # time as sample indices [0, 1, ..., N-1]. Multiply by dt_h5 to get seconds.
-        # Acceleration is stored in cm/s²; divide by 100 to get m/s².
         dt_h5 = _safe_float(rec_dict.get("dt_h5"))
 
         components_ok = 0
@@ -183,10 +182,22 @@ def run_pilot() -> None:
                 components_requiring_review.append(comp)
                 continue
 
+            raw_vals = signals[raw_key]["values"]
+            ref_vals = signals[ref_key]["values"]
+
+            # Some H5 files store raw in g while processed is in cm/s².
+            # Detect by comparing abs_max: if ratio << 1 (≈1/980.665), raw is in g.
+            raw_absmax = np.abs(raw_vals).max()
+            ref_absmax = np.abs(ref_vals).max()
+            ratio_raw_ref = raw_absmax / ref_absmax if ref_absmax > 0 else 1.0
+            if ratio_raw_ref < 0.05:
+                raw_acc = raw_vals * GRAVITY_SI   # g → m/s²
+            else:
+                raw_acc = raw_vals / 100.0        # cm/s² → m/s²
+
             raw_time = signals[raw_key]["time"] * dt_h5    # sample index → seconds
-            raw_acc = signals[raw_key]["values"] / 100.0   # cm/s² → m/s²
             ref_time = signals[ref_key]["time"] * dt_h5    # sample index → seconds
-            ref_acc = signals[ref_key]["values"] / 100.0   # cm/s² → m/s²
+            ref_acc = ref_vals / 100.0                     # cm/s² → m/s²
             flc = _safe_float(rec_dict.get(f"f_lc_{comp}_h5"))
             fhc = _safe_float(rec_dict.get(f"f_hc_{comp}_h5"))
 
