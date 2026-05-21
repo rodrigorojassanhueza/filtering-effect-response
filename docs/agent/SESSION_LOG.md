@@ -67,10 +67,10 @@
 
 ## 2026-05-20 — Hito 3B — Integrar Database Time Common
 **Objetivo**: Modificar `process_single_h5_bastias` para asimilar el `NoiseStart` y la grilla de tiempo del HDF5 (`Processed_data`), corrigiendo el error matemático en el cálculo de las líneas base y PGA.
-**Archivos creados**: `scripts/hito_3b_run_small_batch_validation.py`
+**Archivos creados**: `scripts/hito_3b_run_small_batch_validation.py`, `scripts/hito_3b_plot_time_series.py`
 **Archivos modificados**: `process_bastias_single.py`, `outputs_catalog.md`, `SESSION_LOG.md`
 **Tests**: Ejecutados exitosamente.
-**Outputs generados**: Reportes, figuras y CSVs en `outputs/hito_3b_small_batch_validation/`.
+**Outputs generados**: Reportes, figuras y CSVs en `outputs/hito_3b_small_batch_validation/` junto con figuras visuales de series de tiempo multipanel en el subdirectorio `figures/time_series/`.
 **Decisiones registradas**: El pipeline core ahora puede replicar exactamente la base de tiempo de Bastías mediante el flag `use_database_time_common`. Al activarlo, el error de PGA bajó de ~50% a ~2%. Se descubrió e implementó un ajuste dinámico de unidades para resolver incompatibilidades de origen en los archivos HDF5 (mezcla de `cm/s^2` y `m/s^2`).
 **Bloqueos encontrados**: Ninguno.
 **Próximo paso recomendado**: Iniciar validación masiva (Hito 4) o continuar explorando los perfiles de error.
