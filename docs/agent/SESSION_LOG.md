@@ -42,3 +42,14 @@
 **Bloqueos encontrados**: Ninguno.
 **Próximo paso recomendado**: Aprobar el plan de Hito 3A y comenzar la implementación (TDD).
 **Commit**: hito-3a: planificar mapping de intensidades
+
+## 2026-05-20 — Hito 3A — Implementación
+**Objetivo**: Codificar el módulo de mapping de intensidades bajo TDD.
+**Archivos creados**: `src/efecto_filtrado/replication/flatfile_intensity_mapping.py`, `tests/test_flatfile_intensity_mapping.py`.
+**Archivos modificados**: `SESSION_LOG.md`
+**Tests**: Ejecutados exitosamente (6 nuevos unit tests pasaron; 147 en total).
+**Outputs generados**: Artefacto de tareas actualizado.
+**Decisiones registradas**: Ninguna nueva.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Continuar con validación sintética sobre data real o el siguiente Hito.
+**Commit**: hito-3a: implementar mapping de intensidades flatfile

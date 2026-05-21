@@ -1,20 +1,20 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-20 21:31:53
+- **Fecha**: 2026-05-20 21:35:38
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: 'eb117349854e7e89bc1dfdffbb5c74ed6087edf1'
+- **HEAD**: '04b556540be2a3b0066be48229d48f495ca3b7b1'
 
 ## Últimos 3 Commits
 ```text
+04b5565 hito-3a: planificar mapping de intensidades
 eb11734 H2.7.1
 f6f1952 hito-2.7: documentar outputs y data_index
-d668968 hito-0.1: normalizar estructura del proyecto
 ```
 
 ## Última Sesión
-## 2026-05-20 — Hito 3A — Antigravity
+## 2026-05-20 — Hito 3A — Implementación
 
 ## Tests Descubiertos
 ```text
@@ -52,6 +52,12 @@ tests/test_filters_baseline.py::test_highpass_reduces_low_frequency_signal
 tests/test_filters_baseline.py::test_lowpass_reduces_high_frequency_signal
 tests/test_filters_baseline.py::test_integration_preserves_length
 tests/test_filters_baseline.py::test_constrained_polynomial_has_zero_constant_and_linear_terms
+tests/test_flatfile_intensity_mapping.py::test_map_peak_intensity_matches
+tests/test_flatfile_intensity_mapping.py::test_map_peak_intensity_missing
+tests/test_flatfile_intensity_mapping.py::test_map_spectral_vectors_exact_match
+tests/test_flatfile_intensity_mapping.py::test_map_spectral_vectors_interpolated
+tests/test_flatfile_intensity_mapping.py::test_extract_flatfile_intensities
+tests/test_flatfile_intensity_mapping.py::test_compare_record_intensities
 tests/test_flc_causal_diagnostics.py::test_snr_at_h5_flc_interpolates_and_checks_threshold
 tests/test_flc_causal_diagnostics.py::test_implied_threshold_interpretation
 tests/test_flc_causal_diagnostics.py::test_ablation_factor_importance_and_best_variant
@@ -161,5 +167,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-142 tests collected in 1.33s
+148 tests collected in 1.33s
 ```
