@@ -1,20 +1,20 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-20 21:48:22
+- **Fecha**: 2026-05-20 22:00:52
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: 'c9a581de88958b94d7ef354773fcaa7417200457'
+- **HEAD**: '04c875ba323582eaec95b139641e84a9a84264b3'
 
 ## Últimos 3 Commits
 ```text
+04c875b hito-3a: validar lote pequeÃ±o
 c9a581d hito-3a: implementar mapping de intensidades flatfile
 04b5565 hito-3a: planificar mapping de intensidades
-eb11734 H2.7.1
 ```
 
 ## Última Sesión
-## 2026-05-20 — Hito 3A — Lote Pequeño
+## 2026-05-20 — Hito 3B — Integrar Database Time Common
 
 ## Tests Descubiertos
 ```text
@@ -167,5 +167,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-148 tests collected in 1.33s
+148 tests collected in 1.55s
 ```

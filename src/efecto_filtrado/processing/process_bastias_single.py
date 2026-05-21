@@ -94,6 +94,27 @@ def process_component_bastias(
             return result
 
         acc_work = result.acc_raw.copy()
+        
+        # New Feature: Optional Database Time Common Alignment
+        if processing.get("use_database_time_common", False) and "database_processed_time" in metadata:
+            ref_time = np.asarray(metadata["database_processed_time"], dtype=float)
+            noise_start = float(windows["noise"].start)
+            if np.isfinite(noise_start) and ref_time.size > 1:
+                ref_relative = ref_time - ref_time[0]
+                target_raw_time = noise_start + ref_relative
+                
+                order = np.argsort(result.time)
+                raw_time_sorted = result.time[order]
+                raw_acc_sorted = acc_work[order]
+                finite = np.isfinite(raw_time_sorted) & np.isfinite(raw_acc_sorted)
+                raw_time_sorted = raw_time_sorted[finite]
+                raw_acc_sorted = raw_acc_sorted[finite]
+                
+                if raw_time_sorted.size >= 2:
+                    acc_work = np.interp(target_raw_time, raw_time_sorted, raw_acc_sorted)
+                    result.time = target_raw_time
+                    result.dt = _median_dt(result.time)
+                    
         if processing.get("demean", {}).get("remove_mean_before_filter", True):
             result.mean_removed = float(np.nanmean(acc_work))
             acc_work = acc_work - result.mean_removed
@@ -210,11 +231,16 @@ def process_single_h5_bastias(
             )
             continue
         raw_signal = signals[raw_key]
+        comp_metadata = dict(summary["metadata"])
+        proc_key = f"processed_{component}_acc"
+        if proc_key in signals:
+            comp_metadata["database_processed_time"] = signals[proc_key]["time"]
+            
         components[component] = process_component_bastias(
             raw_signal["time"],
             raw_signal["values"],
             component,
-            summary["metadata"],
+            comp_metadata,
             config,
         )
     h5_processed = {key: value for key, value in signals.items() if key.startswith("processed_")}

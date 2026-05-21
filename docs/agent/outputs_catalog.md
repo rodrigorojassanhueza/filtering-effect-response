@@ -11,6 +11,7 @@
 | `outputs/05_integrated_processing_audit_review/` | ACTIVO | `12_review_integrated_processing_audit.py` | Tablas de revisión final y decisiones de filtrado para los registros auditados. |
 | `outputs/inventory/` | ACTIVO | `01_build_flatfile_inventory.py` | Reportes de inventario general de metadata extraída de flatfiles. |
 | `outputs/hito_3a_small_batch_validation/` | ACTIVO | `scripts/hito_3a_run_small_batch_validation.py` | Comparaciones y reportes de error del lote pequeño de 10 registros. |
+| `outputs/hito_3b_small_batch_validation/` | ACTIVO | `scripts/hito_3b_run_small_batch_validation.py` | Comparaciones aplicando recorte de base de tiempo idéntica al dataset original. |
 
 ## Outputs históricos (evidencia, no inputs)
 
