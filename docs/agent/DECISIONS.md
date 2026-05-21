@@ -17,3 +17,12 @@
 - Consecuencia: El scope de las trazas se resolverá de forma automática.
 - Estado: Activa
 - No confundir con: Scopes manuales.
+
+## DEC-004 — flatfile_intensity_mapping
+- Fecha: 2026-05-20
+- Hito: 3A
+- Decisión: El mapeo de intensidades espectrales (PSa) debe interpolarse si los arrays de Tn discrepan. PGA/PGV/CAV deben escalarse bajo tolerancia de unidades estrictas antes de comparar.
+- Motivo: El flatfile contiene un vector `Tn` predefinido; no siempre cuadrará con el $\Delta T$ denso generado por el software.
+- Consecuencia: Mayor robustez al integrar bases de datos externas, riesgo de interpolación mínimo para espectros densos.
+- Estado: Activa
+- No confundir con: Re-cálculo de periodos; solo es un re-muestreo.

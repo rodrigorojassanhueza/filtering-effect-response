@@ -30,5 +30,15 @@
 **Outputs generados**: Actualización de catálogo y documentación activa.
 **Decisiones registradas**: Separación clara entre outputs activos e históricos.
 **Bloqueos encontrados**: Ninguno.
-**Próximo paso recomendado**: Iniciar Hito 3A según corresponda en `HITOS.md`.
 **Commit**: hito-2.7: documentar outputs y data_index
+
+## 2026-05-20 — Hito 3A — Antigravity
+**Objetivo**: Planificar el mapping de intensidades flatfile.
+**Archivos creados**: Artefacto de implementación `implementation_plan.md` en el cerebro del agente.
+**Archivos modificados**: Ninguno (solo actualización de logs).
+**Tests**: Ejecutados exitosamente.
+**Outputs generados**: Plan de diseño y mapping de columnas.
+**Decisiones registradas**: DEC-004 (Mapeo por interpolación espectral y conversión g).
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Aprobar el plan de Hito 3A y comenzar la implementación (TDD).
+**Commit**: hito-3a: planificar mapping de intensidades
