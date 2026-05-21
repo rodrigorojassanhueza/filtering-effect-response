@@ -75,3 +75,69 @@
 **Bloqueos encontrados**: Ninguno.
 **Próximo paso recomendado**: Iniciar validación masiva (Hito 4) o continuar explorando los perfiles de error.
 **Commit**: hito-3b: integrar database time common
+
+## 2026-05-20 — Config — Codex
+**Objetivo**: Corregir warnings locales de Codex sin tocar código científico, datos ni outputs.
+**Archivos creados**: Ninguno.
+**Archivos modificados**: `.codex/config.toml`, `.codex/skills/handoff-in/SKILL.md`, `.codex/skills/handoff-out/SKILL.md`, `.agents/skills/handoff-in/SKILL.md`, `.agents/skills/handoff-out/SKILL.md`, `SESSION_LOG.md`
+**Tests**: No ejecutados; cambio acotado a configuración local. Verificación liviana con `git --version`, `codex mcp list` y lectura de cabeceras de skills.
+**Outputs generados**: Ninguno.
+**Decisiones registradas**: Ninguna en `DECISIONS.md`; MCP git local desactivado porque `git-mcp-server` no está disponible en PATH y Git CLI funciona.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Reiniciar Codex para confirmar que no reaparecen los warnings locales.
+**Commit**: config: limpiar warnings
+
+## 2026-05-20 — Hito 3A — Validación estricta 08
+**Objetivo**: Seleccionar 5-10 registros reales bajo criterios estrictos, replicar el flujo `08` y comparar intensidades/espectros reportados vs recalculados.
+**Archivos creados**: Nuevos/actualizados en `outputs/hito_3a_small_batch_validation/`: `hito3a_processing_08_audit.md`, `hito3a_excluded_cases.csv`, `hito3a_record_manifest.csv`, comparaciones consolidadas, resúmenes, figuras, CSV fuente de figuras y logs, incluyendo `logs/processing_reference_08_exact.yaml`; también figuras tipo `08` `fig_rc01`-`fig_rc06` en `figures/png`, `figures/pdf`, `figures/svg`, `captions/`, `tables/` y `database_replication_figure_manifest.csv`.
+**Archivos modificados**: `scripts/hito_3a_run_small_batch_validation.py`, `docs/agent/outputs_catalog.md`, `SESSION_LOG.md`, outputs activos de `outputs/hito_3a_small_batch_validation/`.
+**Tests**: `python scripts/hito_3a_run_small_batch_validation.py` ejecutado exitosamente. `python -m compileall src` exitoso. `pytest -q`: 147 passed, 1 skipped.
+**Outputs generados**: Manifest de 10 registros aceptados, 5 exclusiones legacy documentadas, 120 comparaciones escalares, 660 ordenadas espectrales, resúmenes por registro-componente, intensidad y periodo, figuras diagnósticas con CSV fuente y seis figuras tipo `08` con manifest/captions/tablas. Verificado que `logs/processing_reference_08_exact.yaml` es idéntico a la sección `processing` de `outputs/08_database_replication_comparison/effective_config.yaml`.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`; se aplicó la instrucción explícita del usuario de usar `08` como referencia normativa.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Revisar discrepancias espectrales de periodos largos y decidir si pasan a análisis metodológico posterior.
+**Commit**: hito-3a: validar lote
+
+## 2026-05-20 — Hito 3A — Corrección de desfase contra base
+**Objetivo**: Corregir registros cuyo reprocesado quedaba desfasado respecto de H5 `Processed_data`, manteniendo exactamente los parámetros de señal de `08`.
+**Archivos creados**: `outputs/hito_3a_small_batch_validation/logs/database_time_lag_corrections.csv`.
+**Archivos modificados**: `scripts/hito_3a_run_small_batch_validation.py`, `docs/agent/outputs_catalog.md`, `docs/agent/DECISIONS.md`, `SESSION_LOG.md`, outputs activos de `outputs/hito_3a_small_batch_validation/`.
+**Tests**: `python scripts/hito_3a_run_small_batch_validation.py` ejecutado exitosamente. `python -m compileall src` exitoso. `pytest -q`: 147 passed, 1 skipped.
+**Outputs generados**: Tablas, reportes y figuras tipo `08` regenerados con `database_time_common` desde inicio de ventana corregido por lag. En aceleración y velocidad, `best_lag_samples` quedó en 0 para las 30 componentes; 21 componentes requirieron corrección y 9 ya estaban alineadas.
+**Decisiones registradas**: DEC-005.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Revisar discrepancias remanentes en desplazamiento/espectros, que no se resuelven con un corrimiento temporal simple.
+**Commit**: hito-3a: corregir desfase
+
+## 2026-05-20 — Hito 3A — RC04 mayor PGA
+**Objetivo**: Reemplazar la figura `fig_rc04` por el registro-componente con mayor PGA del flatfile dentro del lote aceptado.
+**Archivos creados**: `outputs/hito_3a_small_batch_validation/logs/rc04_highest_flatfile_pga_target.csv`.
+**Archivos modificados**: `scripts/hito_3a_run_small_batch_validation.py`, `SESSION_LOG.md`, outputs activos de `outputs/hito_3a_small_batch_validation/`.
+**Tests**: `python -m compileall scripts\hito_3a_run_small_batch_validation.py` exitoso. `python scripts\hito_3a_run_small_batch_validation.py` ejecutado exitosamente.
+**Outputs generados**: `fig_rc04_representative_database_full_or_equivalent_case` regenerada en PNG/PDF/SVG para `chRID000479 E`, PGA flatfile `0.232964 g`; manifest y caption actualizados con la regla de selección.
+**Decisiones registradas**: Ninguna nueva.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Usar `fig_rc04` como caso representativo de máxima demanda del lote Hito 3A.
+**Commit**: hito-3a: actualizar rc04
+
+## 2026-05-20 — Core — Database time lag correction
+**Objetivo**: Integrar la corrección de desfase al core para que el procesamiento de señales use la misma regla cada vez que se active `database_time_common`.
+**Archivos creados**: Ninguno.
+**Archivos modificados**: `src/efecto_filtrado/processing/process_bastias_single.py`, `config/processing_bastias.yaml`, `tests/test_process_bastias_single.py`, `docs/agent/DECISIONS.md`, `SESSION_LOG.md`.
+**Tests**: `pytest -q tests\test_process_bastias_single.py` exitoso. `python -m compileall src` exitoso. `pytest -q`: 148 passed, 1 skipped.
+**Outputs generados**: Ninguno.
+**Decisiones registradas**: DEC-005 actualizada.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Revisar scripts que dependan de procesamiento full-record histórico y, si corresponde, desactivar `database_time_common.enabled` en corridas metodológicas que no deban compararse contra H5 `Processed_data`.
+**Commit**: hito-3a: integrar desfase core
+
+## 2026-05-20 — Documentación operativa — Nombres ordinales
+**Objetivo**: Hacer persistente el estándar de nombres ordinales para scripts y outputs, y renombrar los activos sin prefijo.
+**Archivos creados**: `docs/agent/NAMING_CONVENTION.md`.
+**Archivos modificados**: `AGENTS.md`, `docs/agent/HANDOFF_PROTOCOL.md`, `docs/agent/DECISIONS.md`, `docs/agent/outputs_catalog.md`, `SESSION_LOG.md`, `tests/test_output_documentation.py`, scripts activos de Hito 3A/3B y documentación de outputs.
+**Tests**: `python scripts/21_hito_3a_run_small_batch_validation.py` ejecutado exitosamente. `python -m compileall src scripts` exitoso. `pytest -q`: 148 passed, 1 skipped.
+**Outputs generados**: Carpetas activas renombradas a `outputs/12_hito_3a_small_batch_validation/` y `outputs/13_hito_3b_small_batch_validation/`.
+**Decisiones registradas**: DEC-006.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Mantener prefijos `NN_` en todo script operativo y output reproducible nuevo.
+**Commit**: docs: estandarizar nombres

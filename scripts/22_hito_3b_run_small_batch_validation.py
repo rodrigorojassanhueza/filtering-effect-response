@@ -1,4 +1,4 @@
-"""Ejecuta Hito 3A: Validación multi-registro de intensidades con flatfiles."""
+"""Ejecuta Hito 3B: Validación multi-registro de intensidades activando el database-time-common."""
 
 import argparse
 from pathlib import Path
@@ -23,7 +23,7 @@ SELECTED_RECORDS = [
 ]
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run small batch validation (Hito 3A)")
+    parser = argparse.ArgumentParser(description="Run small batch validation (Hito 3B)")
     add_config_arguments(parser)
     return parser.parse_args()
 
@@ -31,7 +31,11 @@ def run_validation():
     args = parse_args()
     config = load_config_from_args(args)
     
-    out_dir = PROJECT_ROOT / "outputs/hito_3a_small_batch_validation"
+    if "processing" not in config:
+        config["processing"] = {}
+    config["processing"]["use_database_time_common"] = True
+    
+    out_dir = PROJECT_ROOT / "outputs/13_hito_3b_small_batch_validation"
     out_dir.mkdir(parents=True, exist_ok=True)
     fig_dir = out_dir / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
@@ -45,21 +49,12 @@ def run_validation():
     master_index = pd.read_csv(index_path, low_memory=False)
     
     records_to_process = master_index[master_index["RecordID"].isin(SELECTED_RECORDS)].copy()
-    records_to_process.to_csv(out_dir / "hito3a_record_manifest.csv", index=False)
+    records_to_process.to_csv(out_dir / "hito3b_record_manifest.csv", index=False)
     
     all_scalar_results = []
     all_spectral_results = []
     
     gravity = config.get("processing", {}).get("gravity", 980.665)
-    
-    # conversion factors for cm/s^2 to g
-    conversion = {
-        "PGA_N": 1.0/gravity, "PGA_E": 1.0/gravity, "PGA_Z": 1.0/gravity,
-        "PSa_N": 1.0/gravity, "PSa_E": 1.0/gravity, "PSa_Z": 1.0/gravity,
-        # PGV is in cm/s (BM16 flatfile unit is cm/s)
-        "PGV_N": 100.0, "PGV_E": 100.0, "PGV_Z": 100.0,
-        # CAV in flatfile is cm/s (named CAV_ms) but sometimes m/s. Flatfile says 'ms', let's use 100 to cm/s or 1 to m/s
-    }
     
     for idx, row in records_to_process.iterrows():
         record_id = row["RecordID"]
@@ -122,6 +117,20 @@ def run_validation():
                 )
                 recomputed_data[f"PSa_{comp}"] = psa
                 
+        unit_scale = 1.0
+        pga_n_flat = flatfile_data.get("PGA_N")
+        if pga_n_flat and "PGA_N" in recomputed_data:
+            pga_recomp_g = recomputed_data["PGA_N"] / gravity
+            if pga_n_flat > 0 and (pga_recomp_g / pga_n_flat) < 0.1:
+                unit_scale = 100.0
+                
+        conversion = {
+            "PGA_N": unit_scale/gravity, "PGA_E": unit_scale/gravity, "PGA_Z": unit_scale/gravity,
+            "PSa_N": unit_scale/gravity, "PSa_E": unit_scale/gravity, "PSa_Z": unit_scale/gravity,
+            "PGV_N": unit_scale, "PGV_E": unit_scale, "PGV_Z": unit_scale,
+            "CAV_N": unit_scale, "CAV_E": unit_scale, "CAV_Z": unit_scale,
+        }
+                
         comparison = compare_record_intensities(recomputed_data, flatfile_data, conversion)
         
         for key, metrics in comparison.items():
@@ -143,25 +152,25 @@ def run_validation():
                 all_spectral_results.append(df_spec)
 
     df_scalars = pd.DataFrame(all_scalar_results)
-    df_scalars.to_csv(out_dir / "hito3a_intensity_comparison_all.csv", index=False)
+    df_scalars.to_csv(out_dir / "hito3b_intensity_comparison_all.csv", index=False)
     
     if len(all_spectral_results) > 0:
         df_spectral = pd.concat(all_spectral_results, ignore_index=True)
     else:
         df_spectral = pd.DataFrame()
-    df_spectral.to_csv(out_dir / "hito3a_spectral_comparison_all.csv", index=False)
+    df_spectral.to_csv(out_dir / "hito3b_spectral_comparison_all.csv", index=False)
     
     # Error summaries
     if not df_scalars.empty:
         by_record = df_scalars.groupby("RecordID")["error_pct"].mean().reset_index()
-        by_record.to_csv(out_dir / "hito3a_error_summary_by_record.csv", index=False)
+        by_record.to_csv(out_dir / "hito3b_error_summary_by_record.csv", index=False)
         
         by_intensity = df_scalars.groupby("intensity_key")["error_pct"].agg(["mean", "max", "count"]).reset_index()
-        by_intensity.to_csv(out_dir / "hito3a_error_summary_by_intensity.csv", index=False)
+        by_intensity.to_csv(out_dir / "hito3b_error_summary_by_intensity.csv", index=False)
         
     if not df_spectral.empty:
         by_period = df_spectral.groupby("period")["error_pct"].agg(["mean", "max", "count"]).reset_index()
-        by_period.to_csv(out_dir / "hito3a_error_summary_by_period.csv", index=False)
+        by_period.to_csv(out_dir / "hito3b_error_summary_by_period.csv", index=False)
     else:
         by_period = pd.DataFrame()
     
@@ -215,9 +224,11 @@ def run_validation():
 
     # Markdown report
     lines = [
-        "# Hito 3A Small Batch Validation Report",
+        "# Hito 3B Small Batch Validation Report",
         "",
         "## Resumen",
+        "Esta corrida activa el recorte `use_database_time_common` para igualar al pipeline Bastías.",
+        "",
         f"Registros procesados: {len(by_record) if not df_scalars.empty else 0}",
         f"Métricas escalares analizadas: {len(df_scalars)}",
         f"Ordenadas espectrales analizadas: {len(df_spectral)}",
@@ -245,8 +256,8 @@ def run_validation():
         "- ![ErrorVsTn](figures/error_vs_Tn.png)"
     ])
     
-    (out_dir / "hito3a_validation_report.md").write_text("\n".join(lines), encoding="utf-8")
-    (out_dir / "README.md").write_text("# Outputs Hito 3A\n\nValidación de 10 registros para mapeo de intensidades.", encoding="utf-8")
+    (out_dir / "hito3b_validation_report.md").write_text("\n".join(lines), encoding="utf-8")
+    (out_dir / "README.md").write_text("# Outputs Hito 3B\n\nValidación de 10 registros con database time common activado.", encoding="utf-8")
     
     save_direct_run_artifacts(
         script_file=__file__,

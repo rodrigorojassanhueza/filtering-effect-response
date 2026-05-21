@@ -70,7 +70,7 @@ def main():
         config["processing"] = {}
     config["processing"]["use_database_time_common"] = True
     
-    out_dir = PROJECT_ROOT / "outputs/hito_3b_small_batch_validation"
+    out_dir = PROJECT_ROOT / "outputs/13_hito_3b_small_batch_validation"
     fig_dir = out_dir / "figures/time_series"
     fig_dir.mkdir(parents=True, exist_ok=True)
     

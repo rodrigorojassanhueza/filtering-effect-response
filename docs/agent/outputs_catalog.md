@@ -10,8 +10,8 @@
 | `outputs/04_integrated_processing_audit/` | ACTIVO | `11_run_integrated_processing_audit.py` | Auditoría de procesamiento general comparando señales crudas con las de la base Bastías. |
 | `outputs/05_integrated_processing_audit_review/` | ACTIVO | `12_review_integrated_processing_audit.py` | Tablas de revisión final y decisiones de filtrado para los registros auditados. |
 | `outputs/inventory/` | ACTIVO | `01_build_flatfile_inventory.py` | Reportes de inventario general de metadata extraída de flatfiles. |
-| `outputs/hito_3a_small_batch_validation/` | ACTIVO | `scripts/hito_3a_run_small_batch_validation.py` | Comparaciones y reportes de error del lote pequeño de 10 registros. |
-| `outputs/hito_3b_small_batch_validation/` | ACTIVO | `scripts/hito_3b_run_small_batch_validation.py` | Comparaciones aplicando recorte de base de tiempo idéntica al dataset original. |
+| `outputs/12_hito_3a_small_batch_validation/` | ACTIVO | `scripts/21_hito_3a_run_small_batch_validation.py` | Validación estricta de 10 registros reales replicando los parámetros de señal de `08` (`database_time_common`) y copiando literalmente la sección `processing` de `outputs/08_database_replication_comparison/effective_config.yaml`; ajusta el inicio de ventana cruda contra H5 `Processed_data` cuando hay desfase, con auditoría en `logs/database_time_lag_corrections.csv`; incluye manifest, exclusiones, comparaciones de intensidades/espectros, figuras de intensidades con CSV fuente y figuras tipo `08` (`fig_rc01`-`fig_rc06`) en PNG/PDF/SVG con captions. |
+| `outputs/13_hito_3b_small_batch_validation/` | ACTIVO | `scripts/22_hito_3b_run_small_batch_validation.py` / `scripts/23_hito_3b_plot_time_series.py` | Comparaciones aplicando recorte de base de tiempo idéntica al dataset original y figuras multipanel de series de tiempo. |
 
 ## Outputs históricos (evidencia, no inputs)
 

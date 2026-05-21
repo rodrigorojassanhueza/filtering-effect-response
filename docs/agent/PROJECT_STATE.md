@@ -1,20 +1,20 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-20 22:00:52
+- **Fecha**: 2026-05-20 23:33:14
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: '04c875ba323582eaec95b139641e84a9a84264b3'
+- **HEAD**: '95b0a2df3ac8a3bcbe0c379eda3ab290425de8f7'
 
 ## Últimos 3 Commits
 ```text
+95b0a2d hito-3b: add time series plots for final validation
+c6b6fde hito-3b: integrar database time common
 04c875b hito-3a: validar lote pequeÃ±o
-c9a581d hito-3a: implementar mapping de intensidades flatfile
-04b5565 hito-3a: planificar mapping de intensidades
 ```
 
 ## Última Sesión
-## 2026-05-20 — Hito 3B — Integrar Database Time Common
+## 2026-05-20 — Documentación operativa — Nombres ordinales
 
 ## Tests Descubiertos
 ```text
@@ -108,6 +108,7 @@ tests/test_paths.py::test_project_and_source_are_different
 tests/test_paths.py::test_outputs_dir_inside_project
 tests/test_process_bastias_single.py::test_process_component_bastias_synthetic_signal_runs
 tests/test_process_bastias_single.py::test_process_component_missing_window_fails_without_exception
+tests/test_process_bastias_single.py::test_database_time_common_applies_lag_corrected_raw_start
 tests/test_processing_audit.py::test_time_alignment_detects_lag_and_scale
 tests/test_processing_audit.py::test_select_records_for_integrated_audit_prioritizes_representative_cases
 tests/test_processing_audit.py::test_classify_processing_discrepancy_synthetic_cases
@@ -167,5 +168,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-148 tests collected in 1.55s
+149 tests collected in 1.47s
 ```

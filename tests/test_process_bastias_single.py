@@ -29,6 +29,44 @@ def test_process_component_missing_window_fails_without_exception() -> None:
     assert result.status.startswith("FAILED")
 
 
+def test_database_time_common_applies_lag_corrected_raw_start() -> None:
+    dt = 0.01
+    time = np.arange(0.0, 20.0, dt)
+    acc = 0.005 * np.sin(2 * np.pi * 1.0 * time)
+    acc += 2.0 * np.exp(-0.5 * ((time - 7.0) / 0.12) ** 2)
+    metadata = _metadata()
+    metadata.update(
+        {
+            "NoiseStart": 2.0,
+            "tP_rec": 3.0,
+            "tS_rec": 5.0,
+            "S_end": 9.0,
+            "CodaStart": 9.0,
+            "CodaEnd": 11.99,
+        }
+    )
+    reference_time = np.arange(0.0, 10.0, dt)
+    expected_offset = 0.5
+    metadata["database_processed_time"] = reference_time
+    metadata["database_processed_acc"] = np.interp(
+        metadata["NoiseStart"] + expected_offset + (reference_time - reference_time[0]),
+        time,
+        acc,
+    )
+    config = _config(threshold=1.2)
+    config["database_time_common"] = {"enabled": True, "lag_correction": {"enabled": True}}
+
+    result = process_component_bastias(time, acc, "N", metadata, config)
+
+    assert result.status == "OK"
+    assert result.database_lag_correction_status == "APPLIED"
+    assert result.time_alignment_mode == "database_processed_time_grid_from_lag_corrected_start"
+    assert np.isclose(result.raw_start_offset_seconds, expected_offset)
+    assert result.original_acc_lag_samples == 50
+    assert result.corrected_acc_lag_samples == 0
+    assert result.corrected_acc_correlation > result.original_acc_correlation
+
+
 def _metadata() -> dict:
     return {
         "NoiseStart": 0.0,

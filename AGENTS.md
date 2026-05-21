@@ -5,6 +5,7 @@ Al iniciar, siempre debes:
 2. Leer `docs/agent/PROJECT_STATE.md`
 3. Leer la última entrada de `docs/agent/SESSION_LOG.md`
 4. Leer `docs/agent/DECISIONS.md`
+5. Leer `docs/agent/NAMING_CONVENTION.md`
 
 ## Contratos
 - Python 3.13.9
@@ -23,3 +24,7 @@ Formato: `hito-X.Y: <verbo> <objeto>`
 ## Documentación de cambios
 - Outputs nuevos en `docs/agent/outputs_catalog.md`.
 - Decisiones nuevas en `docs/agent/DECISIONS.md`.
+
+## Nombres de scripts y outputs
+- Scripts operativos y carpetas de output reproducibles deben usar prefijo ordinal de dos dígitos según orden de creación/incorporación.
+- Estándar completo: `docs/agent/NAMING_CONVENTION.md`.

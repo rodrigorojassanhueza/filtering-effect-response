@@ -54,6 +54,17 @@ class ComponentProcessingResult:
     fhc_source: str = ""
     dt: float = math.nan
     mean_removed: float = math.nan
+    time_alignment_mode: str = "raw_record_time"
+    raw_window_start_time: float = math.nan
+    raw_window_end_time: float = math.nan
+    raw_start_offset_seconds: float = 0.0
+    database_lag_correction_status: str = "NOT_APPLICABLE"
+    original_acc_lag_samples: float = math.nan
+    corrected_acc_lag_samples: float = math.nan
+    original_acc_correlation: float = math.nan
+    corrected_acc_correlation: float = math.nan
+    original_acc_rmse: float = math.nan
+    corrected_acc_rmse: float = math.nan
 
 
 @dataclass
@@ -74,6 +85,9 @@ def process_component_bastias(
     component: str,
     metadata: dict[str, Any],
     config: dict[str, Any],
+    *,
+    _raw_start_offset_seconds: float = 0.0,
+    _skip_lag_correction: bool = False,
 ) -> ComponentProcessingResult:
     """Process one acceleration component using H5 windows and BM16-style steps."""
     processing = _processing_config(config)
@@ -95,13 +109,13 @@ def process_component_bastias(
 
         acc_work = result.acc_raw.copy()
         
-        # New Feature: Optional Database Time Common Alignment
-        if processing.get("use_database_time_common", False) and "database_processed_time" in metadata:
+        if _use_database_time_common(processing) and "database_processed_time" in metadata:
             ref_time = np.asarray(metadata["database_processed_time"], dtype=float)
             noise_start = float(windows["noise"].start)
             if np.isfinite(noise_start) and ref_time.size > 1:
                 ref_relative = ref_time - ref_time[0]
-                target_raw_time = noise_start + ref_relative
+                raw_start = noise_start + float(_raw_start_offset_seconds)
+                target_raw_time = raw_start + ref_relative
                 
                 order = np.argsort(result.time)
                 raw_time_sorted = result.time[order]
@@ -111,9 +125,26 @@ def process_component_bastias(
                 raw_acc_sorted = raw_acc_sorted[finite]
                 
                 if raw_time_sorted.size >= 2:
+                    raw_min = float(np.nanmin(raw_time_sorted))
+                    raw_max = float(np.nanmax(raw_time_sorted))
+                    if raw_start < raw_min or float(target_raw_time[-1]) > raw_max:
+                        result.status = "FAILED_DATABASE_TIME_WINDOW_OUTSIDE_RAW"
+                        result.warnings.append(
+                            f"Database-time raw window [{raw_start:g}, {float(target_raw_time[-1]):g}] "
+                            f"outside raw range [{raw_min:g}, {raw_max:g}]."
+                        )
+                        return result
                     acc_work = np.interp(target_raw_time, raw_time_sorted, raw_acc_sorted)
                     result.time = target_raw_time
                     result.dt = _median_dt(result.time)
+                    result.time_alignment_mode = (
+                        "database_processed_time_grid_from_lag_corrected_start"
+                        if abs(float(_raw_start_offset_seconds)) > 0.5 * result.dt
+                        else "database_processed_time_grid_from_noise_start"
+                    )
+                    result.raw_start_offset_seconds = float(_raw_start_offset_seconds)
+                    result.raw_window_start_time = raw_start
+                    result.raw_window_end_time = float(target_raw_time[-1])
                     
         if processing.get("demean", {}).get("remove_mean_before_filter", True):
             result.mean_removed = float(np.nanmean(acc_work))
@@ -200,6 +231,15 @@ def process_component_bastias(
             result.vel_corrected = corrected["vel_raw"]
             result.disp_corrected = corrected["disp_raw"]
         result.status = "OK"
+        if _should_apply_database_lag_correction(processing, metadata, result, _skip_lag_correction):
+            return _apply_database_time_lag_correction(
+                time,
+                acc_raw,
+                component,
+                metadata,
+                config,
+                initial_result=result,
+            )
     except Exception as exc:  # noqa: BLE001 - preserve component status.
         result.status = "FAILED_EXCEPTION"
         result.warnings.append(str(exc))
@@ -235,6 +275,7 @@ def process_single_h5_bastias(
         proc_key = f"processed_{component}_acc"
         if proc_key in signals:
             comp_metadata["database_processed_time"] = signals[proc_key]["time"]
+            comp_metadata["database_processed_acc"] = signals[proc_key]["values"]
             
         components[component] = process_component_bastias(
             raw_signal["time"],
@@ -268,6 +309,15 @@ def component_summary_rows(record: SingleRecordProcessingResult) -> list[dict[st
                 "flc_selected": result.flc_selected,
                 "fhc_used": result.fhc_used,
                 "fhc_source": result.fhc_source,
+                "time_alignment_mode": result.time_alignment_mode,
+                "raw_window_start_time": result.raw_window_start_time,
+                "raw_window_end_time": result.raw_window_end_time,
+                "raw_start_offset_seconds": result.raw_start_offset_seconds,
+                "database_lag_correction_status": result.database_lag_correction_status,
+                "original_acc_lag_samples": result.original_acc_lag_samples,
+                "corrected_acc_lag_samples": result.corrected_acc_lag_samples,
+                "original_acc_correlation": result.original_acc_correlation,
+                "corrected_acc_correlation": result.corrected_acc_correlation,
                 "n_warnings": len(result.warnings),
                 "warnings": "; ".join(result.warnings),
             }
@@ -342,6 +392,171 @@ def _processing_config(config: dict[str, Any]) -> dict[str, Any]:
 
 def _defaults_config(config: dict[str, Any]) -> dict[str, Any]:
     return config.get("defaults", {})
+
+
+def _use_database_time_common(processing: dict[str, Any]) -> bool:
+    common = processing.get("database_time_common", {})
+    if isinstance(common, dict) and "enabled" in common:
+        return bool(common.get("enabled"))
+    return bool(processing.get("use_database_time_common", False))
+
+
+def _database_lag_correction_config(processing: dict[str, Any]) -> dict[str, Any]:
+    common = processing.get("database_time_common", {})
+    if isinstance(common, dict) and isinstance(common.get("lag_correction"), dict):
+        return dict(common.get("lag_correction", {}))
+    legacy = processing.get("database_time_lag_correction", {})
+    return dict(legacy) if isinstance(legacy, dict) else {}
+
+
+def _should_apply_database_lag_correction(
+    processing: dict[str, Any],
+    metadata: dict[str, Any],
+    result: ComponentProcessingResult,
+    skip_lag_correction: bool,
+) -> bool:
+    if skip_lag_correction or result.status != "OK":
+        return False
+    if not _use_database_time_common(processing):
+        return False
+    if "database_processed_acc" not in metadata:
+        result.database_lag_correction_status = "SKIPPED_MISSING_DATABASE_PROCESSED_ACC"
+        return False
+    lag_cfg = _database_lag_correction_config(processing)
+    return bool(lag_cfg.get("enabled", True))
+
+
+def _apply_database_time_lag_correction(
+    time: np.ndarray,
+    acc_raw: np.ndarray,
+    component: str,
+    metadata: dict[str, Any],
+    config: dict[str, Any],
+    *,
+    initial_result: ComponentProcessingResult,
+) -> ComponentProcessingResult:
+    ref_acc = np.asarray(metadata.get("database_processed_acc", []), dtype=float)
+    if ref_acc.size < 2:
+        initial_result.database_lag_correction_status = "SKIPPED_MISSING_DATABASE_PROCESSED_ACC"
+        return initial_result
+    original_metrics = _compare_arrays_by_index(initial_result.acc_corrected, ref_acc)
+    original_lag = _best_lag_samples_by_index(initial_result.acc_corrected, ref_acc)
+    initial_result.original_acc_lag_samples = original_lag
+    initial_result.corrected_acc_lag_samples = original_lag
+    initial_result.original_acc_correlation = original_metrics["correlation"]
+    initial_result.corrected_acc_correlation = original_metrics["correlation"]
+    initial_result.original_acc_rmse = original_metrics["rmse"]
+    initial_result.corrected_acc_rmse = original_metrics["rmse"]
+    if not np.isfinite(original_lag):
+        initial_result.database_lag_correction_status = "SKIPPED_NONFINITE_LAG"
+        return initial_result
+    dt = initial_result.dt
+    if not np.isfinite(dt) or dt <= 0:
+        initial_result.database_lag_correction_status = "SKIPPED_INVALID_DT"
+        return initial_result
+    raw_start_offset = float(original_lag) * dt
+    if abs(raw_start_offset) <= 0.5 * dt:
+        initial_result.database_lag_correction_status = "NOT_NEEDED_ZERO_LAG"
+        return initial_result
+
+    corrected = process_component_bastias(
+        time,
+        acc_raw,
+        component,
+        metadata,
+        config,
+        _raw_start_offset_seconds=raw_start_offset,
+        _skip_lag_correction=True,
+    )
+    corrected_metrics = _compare_arrays_by_index(corrected.acc_corrected, ref_acc)
+    corrected_lag = _best_lag_samples_by_index(corrected.acc_corrected, ref_acc)
+    initial_result.corrected_acc_lag_samples = corrected_lag
+    initial_result.corrected_acc_correlation = corrected_metrics["correlation"]
+    initial_result.corrected_acc_rmse = corrected_metrics["rmse"]
+    if corrected.status == "OK" and _lag_correction_improves(original_metrics, original_lag, corrected_metrics, corrected_lag):
+        corrected.database_lag_correction_status = "APPLIED"
+        corrected.original_acc_lag_samples = original_lag
+        corrected.corrected_acc_lag_samples = corrected_lag
+        corrected.original_acc_correlation = original_metrics["correlation"]
+        corrected.corrected_acc_correlation = corrected_metrics["correlation"]
+        corrected.original_acc_rmse = original_metrics["rmse"]
+        corrected.corrected_acc_rmse = corrected_metrics["rmse"]
+        corrected.warnings.append(
+            f"Applied database-time lag correction: raw start offset {raw_start_offset:.6g} s; "
+            f"acc lag {original_lag:.0f} -> {corrected_lag:.0f} samples."
+        )
+        return corrected
+
+    initial_result.database_lag_correction_status = "REJECTED_NO_IMPROVEMENT" if corrected.status == "OK" else corrected.status
+    initial_result.warnings.append("Database-time lag correction was tested but not applied.")
+    return initial_result
+
+
+def _lag_correction_improves(
+    original_metrics: dict[str, float],
+    original_lag: float,
+    corrected_metrics: dict[str, float],
+    corrected_lag: float,
+) -> bool:
+    original_corr = _finite_or(original_metrics.get("correlation"), -math.inf)
+    corrected_corr = _finite_or(corrected_metrics.get("correlation"), -math.inf)
+    original_rmse = _finite_or(original_metrics.get("rmse"), math.inf)
+    corrected_rmse = _finite_or(corrected_metrics.get("rmse"), math.inf)
+    original_abs_lag = abs(_finite_or(original_lag, math.inf))
+    corrected_abs_lag = abs(_finite_or(corrected_lag, math.inf))
+    lag_improved = corrected_abs_lag < original_abs_lag
+    corr_improved = corrected_corr > original_corr + 0.01
+    rmse_not_worse = corrected_rmse <= original_rmse * 1.05
+    return bool((lag_improved or corr_improved) and rmse_not_worse)
+
+
+def _compare_arrays_by_index(candidate: np.ndarray, reference: np.ndarray) -> dict[str, float]:
+    cand, ref = _common_finite_index_arrays(candidate, reference)
+    if cand.size < 2:
+        return {"rmse": math.nan, "correlation": math.nan}
+    diff = cand - ref
+    return {
+        "rmse": float(np.sqrt(np.mean(diff**2))),
+        "correlation": _correlation(cand, ref),
+    }
+
+
+def _best_lag_samples_by_index(candidate: np.ndarray, reference: np.ndarray) -> float:
+    cand, ref = _common_finite_index_arrays(candidate, reference)
+    if cand.size < 3:
+        return math.nan
+    cand_centered = cand - np.nanmean(cand)
+    ref_centered = ref - np.nanmean(ref)
+    if np.nanstd(cand_centered) == 0 or np.nanstd(ref_centered) == 0:
+        return math.nan
+    corr = np.correlate(cand_centered, ref_centered, mode="full")
+    return float(int(np.nanargmax(corr)) - (ref_centered.size - 1))
+
+
+def _common_finite_index_arrays(candidate: np.ndarray, reference: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    cand = np.asarray(candidate, dtype=float)
+    ref = np.asarray(reference, dtype=float)
+    n = min(cand.size, ref.size)
+    if n < 2:
+        return np.array([]), np.array([])
+    cand = cand[:n]
+    ref = ref[:n]
+    finite = np.isfinite(cand) & np.isfinite(ref)
+    return cand[finite], ref[finite]
+
+
+def _correlation(a: np.ndarray, b: np.ndarray) -> float:
+    if a.size < 2 or b.size < 2 or np.nanstd(a) == 0 or np.nanstd(b) == 0:
+        return math.nan
+    return float(np.corrcoef(a, b)[0, 1])
+
+
+def _finite_or(value: Any, default: float) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    return number if np.isfinite(number) else default
 
 
 def _median_dt(time: np.ndarray) -> float:

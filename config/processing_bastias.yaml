@@ -2,6 +2,15 @@ processing_reference: "Bastias_2016_BM16_and_Bastias_2026"
 process_component_by_component: true
 component_processing: true
 
+database_time_common:
+  enabled: true
+  reference: "H5 Processed_data time grid"
+  raw_start: "NoiseStart plus optional lag correction"
+  lag_correction:
+    enabled: true
+    source: "acc_cross_correlation_against_H5_Processed_data"
+    rule: "raw_window_start = NoiseStart + best_lag_samples * dt"
+
 filter_source:
   default_for_database_validation: h5_reported
   default_for_methodological_replication: snr_recomputed

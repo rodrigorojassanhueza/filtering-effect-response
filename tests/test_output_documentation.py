@@ -11,7 +11,7 @@ import pytest
 
 PROJECT_ROOT = Path(__file__).parent.parent
 
-SCRIPT_PATH = PROJECT_ROOT / "scripts" / "23_document_project_outputs.py"
+SCRIPT_PATH = PROJECT_ROOT / "scripts" / "24_document_project_outputs.py"
 
 
 @pytest.fixture
