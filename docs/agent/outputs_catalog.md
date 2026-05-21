@@ -1,12 +1,24 @@
 # Catálogo de outputs
 
-| Carpeta | Hito | Estado | Script generador | README presente |
-|---|---|---|---|---|
-| (a poblar al inicio de cada hito que genere outputs) | | | | |
+## Outputs Activos (Hito 2.x)
+
+| Carpeta | Estado | Script generador | Propósito |
+|---|---|---|---|
+| `outputs/00_run_configs/` | ACTIVO | Múltiples | Archivos de configuración general para corridas de procesamiento. |
+| `outputs/00_selection/` | ACTIVO | `04_select_pilot_records.py` | Listados y reportes de los registros seleccionados (ej. piloto 100). |
+| `outputs/01_h5_inspection/` | ACTIVO | `05_diagnose_single_h5.py` | Gráficos y json de inspección individual de disponibilidad de señales en H5. |
+| `outputs/04_integrated_processing_audit/` | ACTIVO | `11_run_integrated_processing_audit.py` | Auditoría de procesamiento general comparando señales crudas con las de la base Bastías. |
+| `outputs/05_integrated_processing_audit_review/` | ACTIVO | `12_review_integrated_processing_audit.py` | Tablas de revisión final y decisiones de filtrado para los registros auditados. |
+| `outputs/inventory/` | ACTIVO | `01_build_flatfile_inventory.py` | Reportes de inventario general de metadata extraída de flatfiles. |
 
 ## Outputs históricos (evidencia, no inputs)
 
-Marcados como "do-not-touch":
-- `outputs/database_replication_comparison/`
-- `outputs/flc_*`
-- `outputs/trace_scope_audit/`
+Marcados como "do-not-touch" generados en validaciones previas (Hito 2.5/2.6):
+- `outputs/02_flc_multi_record_diagnostics/` (Generado por `09_diagnose_flc_multi_record.py`)
+- `outputs/03_flc_causal_diagnostics/` (Generado por `10_diagnose_flc_causal_factors.py`)
+- `outputs/06_flc_conclusion_figures/` (Generado por `13_make_flc_conclusion_figures.py`)
+- `outputs/07_trace_scope_audit/` (Generado por `14_audit_trace_scope_noise_to_coda.py`)
+- `outputs/08_database_replication_comparison/` (Generado por `18_make_database_replication_comparison.py`)
+- `outputs/09_hito_2_6b_kernel_check/`
+- `outputs/10_project_cleanup_audit/`
+- `outputs/11_output_documentation/`

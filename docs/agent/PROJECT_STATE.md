@@ -1,20 +1,20 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-20 17:54:40
+- **Fecha**: 2026-05-20 21:27:41
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: '807cc2da75acea9ff0bb02b24419718047ec921d'
+- **HEAD**: 'd66896817b8aa512e0676be83732ca4e086aee26'
 
 ## Últimos 3 Commits
 ```text
+d668968 hito-0.1: normalizar estructura del proyecto
 807cc2d Lineamientos futos V2
 c193e5c Lineamientos futuros
-f096579 Corregir rutas H2
 ```
 
 ## Última Sesión
-## 2026-05-20 — Hito 0 — Bootstrap
+## 2026-05-20 — Hito 2.7 — Documentación y Datos
 
 ## Tests Descubiertos
 ```text
@@ -161,5 +161,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-142 tests collected in 1.34s
+142 tests collected in 1.45s
 ```
