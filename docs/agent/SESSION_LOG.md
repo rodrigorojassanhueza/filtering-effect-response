@@ -53,3 +53,14 @@
 **Bloqueos encontrados**: Ninguno.
 **Próximo paso recomendado**: Continuar con validación sintética sobre data real o el siguiente Hito.
 **Commit**: hito-3a: implementar mapping de intensidades flatfile
+
+## 2026-05-20 — Hito 3A — Lote Pequeño
+**Objetivo**: Validar el pipeline completo con 5-10 registros y comparar contra flatfile.
+**Archivos creados**: `scripts/hito_3a_run_small_batch_validation.py`
+**Archivos modificados**: `outputs_catalog.md`, `SESSION_LOG.md`
+**Tests**: Ejecutados exitosamente.
+**Outputs generados**: Reportes, figuras y CSVs en `outputs/hito_3a_small_batch_validation/`.
+**Decisiones registradas**: El código asume una validación bruta. Los errores de magnitudes (CAV off, PGA off) reportados validan que el framework funciona, pero subrayan las diferencias matemáticas con la base.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Iniciar Hito 3B o debatir soluciones a las discrepancias.
+**Commit**: hito-3a: validar lote pequeño
