@@ -131,6 +131,17 @@
 **Próximo paso recomendado**: Revisar scripts que dependan de procesamiento full-record histórico y, si corresponde, desactivar `database_time_common.enabled` en corridas metodológicas que no deban compararse contra H5 `Processed_data`.
 **Commit**: hito-3a: integrar desfase core
 
+## 2026-05-21 — Hito 3B — Piloto estratificado 100 registros
+**Objetivo**: Ejecutar un piloto reproducible con ~100 registros reales válidos comparando intensidades y espectros reportados vs recalculados, replicando exactamente el procesamiento del flujo `08`.
+**Archivos creados**: `scripts/25_hito_3b_run_pilot_100_records.py`, `outputs/14_hito_3b_pilot_100_records/` (todos los outputs del piloto).
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `python -m compileall src` exitoso. `pytest -q`: 148 passed, 1 skipped.
+**Outputs generados**: `hito3b_record_manifest.csv` (78 registros aceptados), `hito3b_excluded_cases.csv` (22 excluidos: 21 por ventanas inválidas, 1 por metadatos), `hito3b_run_status_by_record.csv` (74 OK, 1 PARTIAL, 3 FAILED_ALL_COMPONENTS), `hito3b_intensity_comparison_all.csv`, `hito3b_spectral_comparison_all.csv`, resúmenes de error por registro/componente/intensidad/periodo, `hito3b_failure_log.csv`, `hito3b_runtime_summary.csv` (tiempo total ~332s), `hito3b_pilot_report.md`, figuras diagnósticas con CSV fuente. Estratificación: 60 Interface, 14 Inslab, 4 ShallowCrust. Error PGA: media 3-5%, mediana <2% (excelente). Error CAV: media 3-5%, mediana ~1.5% (corregida conversión cm/s→m/s). Error espectral: mediana <10% para todos los periodos; media crece a largo periodo (Tn=10s: media 69%, mediana 9%) por efecto de filtro pasa-alto.
+**Decisiones registradas**: Descubierta y corregida conversión incorrecta de CAV para registros cm/s² (usaba `unit_scale` cuando necesitaba `unit_scale/100`). Los SIGNAL_KEYS_REQUIRED solo requieren acc raw y processed (no vel/dis del H5, que son placeholders). La verificación de unidades acepta tanto m/s² como cm/s² comparando contra ambas convenciones.
+**Bloqueos encontrados**: Ninguno grave. Inicialmente solo 4/100 registros pasaban el filtro estricto (el chequeo de unidades asumía solo m/s²; solución: probar ambas unidades con `min(rel_mps2, rel_cmps2)`). El error de CAV era ~10000% (bug de conversión: cm/s vs m/s; solución: `unit_scale/100` para CAV).
+**Próximo paso recomendado**: Analizar los outliers con error >90% (11 casos en PGA/CAV), investigar las 3 componentes FAILED y los periodos largos con alta dispersión.
+**Commit**: hito-3b: validar piloto
+
 ## 2026-05-20 — Documentación operativa — Nombres ordinales
 **Objetivo**: Hacer persistente el estándar de nombres ordinales para scripts y outputs, y renombrar los activos sin prefijo.
 **Archivos creados**: `docs/agent/NAMING_CONVENTION.md`.

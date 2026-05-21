@@ -1,16 +1,16 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-20 23:33:14
+- **Fecha**: 2026-05-21 00:21:35
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: '95b0a2df3ac8a3bcbe0c379eda3ab290425de8f7'
+- **HEAD**: 'd41064703eb3a28988f211484c3b1cbc5642e47e'
 
 ## Últimos 3 Commits
 ```text
+d410647 3a.1
 95b0a2d hito-3b: add time series plots for final validation
 c6b6fde hito-3b: integrar database time common
-04c875b hito-3a: validar lote pequeÃ±o
 ```
 
 ## Última Sesión
@@ -168,5 +168,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-149 tests collected in 1.47s
+149 tests collected in 1.42s
 ```
