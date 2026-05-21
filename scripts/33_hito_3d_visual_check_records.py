@@ -1,8 +1,8 @@
 """Hito 3D — Chequeo visual detallado para 4 registros representativos.
 
-Reprocesa 4 registros seleccionados (sin recorrer el piloto completo) y genera
-figuras de acc / vel / dis / FAS por componente + espectro reportado vs recalculado.
-Cada figura tiene CSV fuente.
+Reprocesa 4 registros seleccionados con el flujo canonico (build_lag_corrected_candidate_from_arrays),
+incluyendo deteccion de unidades raw (g vs cm/s2). Genera figuras de acc / vel / dis / FAS
+por componente + espectro reportado vs recalculado. Cada figura tiene CSV fuente.
 
 Registros seleccionados:
   chRID000042 — caso bien reproducido (menor error del piloto)
@@ -32,28 +32,24 @@ if str(SRC_DIR) not in sys.path:
 
 from efecto_filtrado.config import load_project_config
 from efecto_filtrado.io.flatfiles import load_all_flatfiles
-from efecto_filtrado.io.h5_reader import get_h5_record_summary, read_all_available_signals
+from efecto_filtrado.io.h5_reader import read_all_available_signals
 from efecto_filtrado.processing.fas import compute_fas
-from efecto_filtrado.processing.intensities import compute_intensity_set
-from efecto_filtrado.processing.process_bastias_single import process_single_h5_bastias
 from efecto_filtrado.processing.response_spectra import compute_pseudo_spectral_acceleration
-from efecto_filtrado.replication.flatfile_intensity_mapping import (
-    extract_flatfile_intensities_for_record,
-)
+from efecto_filtrado.replication.database_replication_comparison import build_lag_corrected_candidate_from_arrays
+from efecto_filtrado.replication.flatfile_intensity_mapping import extract_flatfile_intensities_for_record
 
-GRAVITY_CMS2 = 980.665
+GRAVITY_SI = 9.80665   # m/s²
 COMPONENTS = ["N", "E", "Z"]
 
-# Records to check: (id, label, selection_reason)
 SELECTED_RECORDS = [
     ("chRID000042", "bien_reproducido",
      "Menor error del piloto: media 1.4%, mediana 0.8%, max 3.7%"),
     ("chRID000031", "discrepancia_moderada",
      "Error media 10%, mediana 6.9%, max 31%; tiers acceptable/moderate"),
     ("chRID000206", "outlier_extremo",
-     "Critical/critical en escalar y espectral (~90% error); causa_no_identificada; unit_scale=100"),
+     "Raw H5 en g (no cm/s2); corregido con deteccion de ratio raw/proc < 0.05"),
     ("chRID000250", "caso_diverso",
-     "ShallowCrust (unico tipo no-Interface); integracion_vel_dis; unit_scale=100"),
+     "ShallowCrust (unico tipo no-Interface); integracion_vel_dis; senial casi nula"),
 ]
 
 OUT_DIR = PROJECT_ROOT / "outputs/17_hito_3d_validation_report"
@@ -89,23 +85,77 @@ def _get_h5_path(record_id: str, master_df: pd.DataFrame) -> Path | None:
     return p
 
 
-def _detect_unit_scale(record_id: str, flat_lookup: dict, processed) -> float:
-    """Detect unit scale from PGA comparison (same logic as pilot script)."""
-    flat_row = flat_lookup.get(record_id)
-    if flat_row is None:
-        return 1.0
-    flat_series = pd.Series(flat_row._asdict())
-    flat_data = extract_flatfile_intensities_for_record(flat_series)
-    pga_n_flat = float(flat_data.get("PGA_N", 0) or 0)
-    if pga_n_flat <= 0:
-        return 1.0
-    comp_n = processed.components.get("N")
-    if comp_n is None or comp_n.status != "OK" or comp_n.acc_corrected.size == 0:
-        return 1.0
-    pga_recomp_g = float(np.max(np.abs(comp_n.acc_corrected))) / GRAVITY_CMS2
-    if pga_recomp_g > 0 and (pga_recomp_g / pga_n_flat) < 0.1:
-        return 100.0
-    return 1.0
+def _safe_float(val) -> float:
+    try:
+        v = float(val)
+        return v if not np.isnan(v) else float("nan")
+    except (TypeError, ValueError):
+        return float("nan")
+
+
+def _build_candidates(
+    record_id: str,
+    master_df: pd.DataFrame,
+    config: dict,
+) -> tuple[dict[str, dict], dict, float]:
+    """Run canonical pipeline for all components. Returns (candidates, signals, dt_h5)."""
+    h5_path = _get_h5_path(record_id, master_df)
+    if h5_path is None:
+        return {}, {}, float("nan")
+
+    h5_config = {
+        "component_labels": COMPONENTS,
+        "signal_units_assumed": {"acc": "mixed", "vel": "m/s", "dis": "m"},
+    }
+    signals = read_all_available_signals(h5_path, h5_config=h5_config)
+
+    master_row = master_df[master_df["RecordID"].astype(str) == record_id].iloc[0]
+    dt_h5 = _safe_float(master_row.get("dt_h5"))
+    noise_start = _safe_float(master_row.get("NoiseStart_h5"))
+
+    candidates: dict[str, dict] = {}
+    for comp in COMPONENTS:
+        raw_key = f"raw_{comp}_acc"
+        ref_key = f"processed_{comp}_acc"
+        if raw_key not in signals or ref_key not in signals:
+            continue
+
+        raw_vals = signals[raw_key]["values"]
+        ref_vals = signals[ref_key]["values"]
+
+        # Detect raw units: if abs_max(raw)/abs_max(proc) << 1 (≈1/980.665) -> raw in g
+        raw_absmax = np.abs(raw_vals).max()
+        ref_absmax = np.abs(ref_vals).max()
+        ratio = raw_absmax / ref_absmax if ref_absmax > 0 else 1.0
+        if ratio < 0.05:
+            raw_acc = raw_vals * GRAVITY_SI   # g → m/s²
+            print(f"  {comp}: raw en g detectado (ratio={ratio:.4f}) -> *GRAVITY_SI")
+        else:
+            raw_acc = raw_vals / 100.0        # cm/s² → m/s²
+
+        raw_time = signals[raw_key]["time"] * dt_h5
+        ref_time = signals[ref_key]["time"] * dt_h5
+        ref_acc = ref_vals / 100.0  # cm/s² → m/s²
+
+        flc = _safe_float(master_row.get(f"f_lc_{comp}_h5"))
+        fhc = _safe_float(master_row.get(f"f_hc_{comp}_h5"))
+
+        try:
+            candidate, status = build_lag_corrected_candidate_from_arrays(
+                raw_time, raw_acc, ref_time, ref_acc,
+                noise_start=noise_start, flc=flc, fhc=fhc, config=config,
+            )
+        except Exception as exc:
+            print(f"  {comp}: error en pipeline canonico: {exc}")
+            continue
+
+        if not candidate:
+            print(f"  {comp}: candidato fallido ({status})")
+            continue
+
+        candidates[comp] = candidate
+
+    return candidates, signals, dt_h5
 
 
 def _savefig(fig: plt.Figure, stem: str, subdir: Path) -> None:
@@ -116,52 +166,46 @@ def _savefig(fig: plt.Figure, stem: str, subdir: Path) -> None:
     plt.close(fig)
 
 
-def plot_waveforms(record_id: str, label: str, processed, unit_scale: float) -> None:
-    """Plot acc / vel / dis per component. 3 rows x 3 cols."""
-    signals_available = [
-        c for c in COMPONENTS
-        if c in processed.components and processed.components[c].status == "OK"
-        and processed.components[c].acc_corrected.size > 0
-    ]
-    if not signals_available:
-        print(f"  {record_id}: no components available for waveform plot")
+def plot_waveforms(record_id: str, label: str, candidates: dict[str, dict]) -> None:
+    """Plot acc / vel / dis per component. Candidate units: acc m/s², vel m/s, dis m."""
+    comps = [c for c in COMPONENTS if c in candidates]
+    if not comps:
+        print(f"  {record_id}: sin componentes para waveforms")
         return
 
-    fig, axes = plt.subplots(3, len(signals_available), figsize=(5 * len(signals_available), 9),
+    fig, axes = plt.subplots(3, len(comps), figsize=(5 * len(comps), 9),
                               sharex=False, sharey=False)
-    if len(signals_available) == 1:
+    if len(comps) == 1:
         axes = axes.reshape(3, 1)
 
     csv_rows = []
-    for ci, comp in enumerate(signals_available):
-        res = processed.components[comp]
-        time = res.time
-        # Convert acceleration to g (with unit scale)
-        acc_g = res.acc_corrected * unit_scale / GRAVITY_CMS2
-        vel = res.vel_corrected * unit_scale      # cm/s (if m/s -> cm/s)
-        dis = res.disp_corrected * unit_scale * 100  # cm (m -> cm)
+    for ci, comp in enumerate(comps):
+        cand = candidates[comp]
+        time = cand["time"]
+        acc_g = cand["acc"] / GRAVITY_SI          # m/s² → g
+        vel_cms = cand["vel"] * 100.0             # m/s → cm/s
+        dis_cm = cand["dis"] * 100.0              # m → cm
 
         axes[0, ci].plot(time, acc_g, lw=0.6, color="#1f77b4")
         axes[0, ci].set_title(f"Comp {comp}", fontsize=9)
         axes[0, ci].set_ylabel("Acc (g)" if ci == 0 else "")
         axes[0, ci].axhline(0, color="gray", lw=0.4)
 
-        axes[1, ci].plot(time, vel, lw=0.6, color="#2ca02c")
+        axes[1, ci].plot(time, vel_cms, lw=0.6, color="#2ca02c")
         axes[1, ci].set_ylabel("Vel (cm/s)" if ci == 0 else "")
         axes[1, ci].axhline(0, color="gray", lw=0.4)
 
-        axes[2, ci].plot(time, dis, lw=0.6, color="#d62728")
+        axes[2, ci].plot(time, dis_cm, lw=0.6, color="#d62728")
         axes[2, ci].set_ylabel("Dis (cm)" if ci == 0 else "")
         axes[2, ci].set_xlabel("Tiempo (s)")
         axes[2, ci].axhline(0, color="gray", lw=0.4)
 
-        for row_t, arr, col_name in [(time, acc_g, "acc_g"), (time, vel, "vel_cms"),
-                                      (time, dis, "dis_cm")]:
-            for t_val, a_val in zip(row_t[::10], arr[::10]):  # decimate for CSV
+        for arr, col_name in [(acc_g, "acc_g"), (vel_cms, "vel_cms"), (dis_cm, "dis_cm")]:
+            for t_val, a_val in zip(time[::10], arr[::10]):
                 csv_rows.append({"component": comp, "signal": col_name,
                                   "time_s": round(t_val, 4), "value": round(a_val, 6)})
 
-    fig.suptitle(f"{record_id} ({label})\nAcc / Vel / Dis procesados", fontsize=10)
+    fig.suptitle(f"{record_id} ({label})\nAcc / Vel / Dis procesados (flujo canonico)", fontsize=10)
     fig.tight_layout()
 
     stem = f"{record_id}_{label}_waveforms"
@@ -170,42 +214,37 @@ def plot_waveforms(record_id: str, label: str, processed, unit_scale: float) -> 
     print(f"  Waveforms guardados: {stem}")
 
 
-def plot_fas(record_id: str, label: str, processed, unit_scale: float) -> None:
-    """Plot FAS per component."""
-    signals_available = [
-        c for c in COMPONENTS
-        if c in processed.components and processed.components[c].status == "OK"
-        and processed.components[c].acc_corrected.size > 0
-    ]
-    if not signals_available:
+def plot_fas(record_id: str, label: str, candidates: dict[str, dict],
+             signals: dict, dt_h5: float) -> None:
+    """Plot FAS per component. acc in m/s²; H5 processed in cm/s² → /100."""
+    comps = [c for c in COMPONENTS if c in candidates]
+    if not comps:
         return
 
-    fig, axes = plt.subplots(1, len(signals_available),
-                              figsize=(5 * len(signals_available), 4), sharey=False)
-    if len(signals_available) == 1:
+    fig, axes = plt.subplots(1, len(comps), figsize=(5 * len(comps), 4), sharey=False)
+    if len(comps) == 1:
         axes = [axes]
 
     csv_rows = []
-    for ci, comp in enumerate(signals_available):
-        res = processed.components[comp]
-        acc = res.acc_corrected * unit_scale  # cm/s² (converted)
+    for ci, comp in enumerate(comps):
+        cand = candidates[comp]
         try:
-            freq, fas = compute_fas(res.time, acc, taper="hann")
+            freq, fas = compute_fas(cand["time"], cand["acc"], taper="hann")
         except Exception as exc:
             print(f"  FAS error {comp}: {exc}")
             continue
 
         mask = (freq > 0.01) & (freq <= 100)
-        freq_m, fas_m = freq[mask], fas[mask]
+        axes[ci].loglog(freq[mask], fas[mask], lw=0.7, color="#1f77b4", label="Recalculado")
 
-        axes[ci].loglog(freq_m, fas_m, lw=0.7, color="#1f77b4", label="Recalculado")
-
-        # Add H5 processed FAS if available
-        h5_key = f"processed_{comp}_acc"
-        if h5_key in processed.h5_processed_signals:
-            h5sig = processed.h5_processed_signals[h5_key]
+        # H5 processed signal for comparison (in cm/s² → m/s²)
+        ref_key = f"processed_{comp}_acc"
+        if ref_key in signals:
+            ref_vals = signals[ref_key]["values"] / 100.0  # cm/s² → m/s²
+            n = len(ref_vals)
+            ref_time = np.arange(n) * dt_h5
             try:
-                freq_h5, fas_h5 = compute_fas(h5sig["time"], h5sig["values"] * unit_scale, taper="hann")
+                freq_h5, fas_h5 = compute_fas(ref_time, ref_vals, taper="hann")
                 mask_h5 = (freq_h5 > 0.01) & (freq_h5 <= 100)
                 axes[ci].loglog(freq_h5[mask_h5], fas_h5[mask_h5],
                                 lw=0.7, color="#ff7f0e", alpha=0.7, label="H5 procesado")
@@ -215,13 +254,13 @@ def plot_fas(record_id: str, label: str, processed, unit_scale: float) -> None:
         axes[ci].set_title(f"Comp {comp}", fontsize=9)
         axes[ci].set_xlabel("Frecuencia (Hz)")
         if ci == 0:
-            axes[ci].set_ylabel("FAS (cm/s)")
-        if ci == len(signals_available) - 1:
+            axes[ci].set_ylabel("FAS (m/s)")
+        if ci == len(comps) - 1:
             axes[ci].legend(fontsize=7)
 
-        for f_val, a_val in zip(freq_m[::5], fas_m[::5]):
+        for f_val, a_val in zip(freq[mask][::5], fas[mask][::5]):
             csv_rows.append({"component": comp, "freq_hz": round(float(f_val), 5),
-                              "fas_cms": round(float(a_val), 6)})
+                              "fas_ms": round(float(a_val), 6)})
 
     fig.suptitle(f"{record_id} ({label})\nFAS procesado", fontsize=10)
     fig.tight_layout()
@@ -232,59 +271,54 @@ def plot_fas(record_id: str, label: str, processed, unit_scale: float) -> None:
     print(f"  FAS guardado: {stem}")
 
 
-def plot_spectrum(record_id: str, label: str, processed, unit_scale: float,
+def plot_spectrum(record_id: str, label: str, candidates: dict[str, dict],
                   flat_lookup: dict) -> None:
-    """Plot PSa reportado vs recalculado."""
+    """Plot PSa reportado vs recalculado. acc in m/s² → PSa in m/s² → g."""
     flat_row = flat_lookup.get(record_id)
     if flat_row is None:
-        print(f"  {record_id}: no flatfile data, skipping spectrum")
+        print(f"  {record_id}: sin flatfile, omitiendo espectro")
         return
 
     flat_series = pd.Series(flat_row._asdict())
     flat_data = extract_flatfile_intensities_for_record(flat_series)
     flatfile_tn = flat_data.get("Tn")
     if flatfile_tn is None or len(flatfile_tn) == 0:
-        print(f"  {record_id}: no Tn in flatfile, skipping spectrum")
+        print(f"  {record_id}: sin Tn en flatfile, omitiendo espectro")
         return
 
     tn_arr = np.array(flatfile_tn)
-    gravity_si = GRAVITY_CMS2 / 100.0  # m/s² or cm/s² depending on unit_scale
-
     csv_rows = []
     fig, axes = plt.subplots(1, 3, figsize=(13, 4), sharey=False)
 
     for ci, comp in enumerate(COMPONENTS):
         ax = axes[ci]
-        res = processed.components.get(comp)
-        if res is None or res.status != "OK" or res.acc_corrected.size == 0:
-            ax.set_title(f"Comp {comp} — no data")
+        cand = candidates.get(comp)
+        if cand is None:
+            ax.set_title(f"Comp {comp} — sin datos")
             continue
 
         try:
             psa = compute_pseudo_spectral_acceleration(
-                time=res.time,
-                acc=res.acc_corrected,
+                time=cand["time"],
+                acc=cand["acc"],   # m/s²
                 periods=tn_arr,
                 damping=0.05,
             )
         except Exception as exc:
-            ax.set_title(f"Comp {comp} — PSa error: {exc}")
+            ax.set_title(f"Comp {comp} — error PSa: {exc}")
             continue
 
-        psa_converted_g = psa * unit_scale / GRAVITY_CMS2
+        psa_g = np.asarray(psa) / GRAVITY_SI   # m/s² → g
 
-        # Flatfile PSa
-        psa_flat_key = f"PSa_{comp}"
-        flat_psa = flat_data.get(psa_flat_key)
+        flat_psa = flat_data.get(f"PSa_{comp}")
         if flat_psa is not None and len(flat_psa) == len(tn_arr):
             ax.loglog(tn_arr, flat_psa, lw=1.4, color="#ff7f0e", label="Reportado", zorder=3)
-            for tn_v, fp, rp in zip(tn_arr, flat_psa, psa_converted_g):
+            for tn_v, fp, rp in zip(tn_arr, flat_psa, psa_g):
                 csv_rows.append({"component": comp, "period_s": round(tn_v, 4),
                                   "psa_reportado_g": round(float(fp), 6),
                                   "psa_recalculado_g": round(float(rp), 6)})
-        ax.loglog(tn_arr, psa_converted_g, lw=1.2, color="#1f77b4",
-                  ls="--", label="Recalculado", zorder=2)
 
+        ax.loglog(tn_arr, psa_g, lw=1.2, color="#1f77b4", ls="--", label="Recalculado", zorder=2)
         ax.set_title(f"Comp {comp}", fontsize=9)
         ax.set_xlabel("Periodo (s)")
         if ci == 0:
@@ -312,7 +346,6 @@ def main() -> None:
     flat_records = flatfiles["records"]
     flat_lookup = {str(r.RecordID): r for r in flat_records.itertuples(index=False)}
 
-    # Write selection criteria
     sel_rows = [{"RecordID": rid, "label": lbl, "selection_reason": reason}
                 for rid, lbl, reason in SELECTED_RECORDS]
     pd.DataFrame(sel_rows).to_csv(OUT_DIR / "hito3d_record_selection_criteria.csv", index=False)
@@ -320,23 +353,15 @@ def main() -> None:
 
     for record_id, label, reason in SELECTED_RECORDS:
         print(f"\n=== {record_id} ({label}) ===")
-        h5_path = _get_h5_path(record_id, master_df)
-        if h5_path is None:
-            print(f"  SKIP: H5 no encontrado")
+
+        candidates, signals, dt_h5 = _build_candidates(record_id, master_df, config)
+        if not candidates:
+            print(f"  SKIP: sin candidatos validos")
             continue
 
-        try:
-            processed = process_single_h5_bastias(h5_path, config)
-        except Exception as exc:
-            print(f"  ERROR procesando: {exc}")
-            continue
-
-        unit_scale = _detect_unit_scale(record_id, flat_lookup, processed)
-        print(f"  unit_scale detectado: {unit_scale}")
-
-        plot_waveforms(record_id, label, processed, unit_scale)
-        plot_fas(record_id, label, processed, unit_scale)
-        plot_spectrum(record_id, label, processed, unit_scale, flat_lookup)
+        plot_waveforms(record_id, label, candidates)
+        plot_fas(record_id, label, candidates, signals, dt_h5)
+        plot_spectrum(record_id, label, candidates, flat_lookup)
 
     print(f"\nChequeo visual completado. Figuras en: {VIS_DIR}")
 
