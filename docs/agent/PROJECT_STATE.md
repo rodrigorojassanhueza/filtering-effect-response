@@ -1,16 +1,16 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-21 00:21:35
+- **Fecha**: 2026-05-21 00:55:15
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: 'd41064703eb3a28988f211484c3b1cbc5642e47e'
+- **HEAD**: 'a5aeab68af8075e73d3272d6a04296013c75bb3e'
 
 ## Últimos 3 Commits
 ```text
+a5aeab6 h3b.1
 d410647 3a.1
 95b0a2d hito-3b: add time series plots for final validation
-c6b6fde hito-3b: integrar database time common
 ```
 
 ## Última Sesión
@@ -34,6 +34,34 @@ tests/test_database_replication_comparison.py::test_database_pga_below_threshold
 tests/test_database_replication_comparison.py::test_database_replication_outputs_and_figures_are_written
 tests/test_database_replication_comparison.py::test_final_figures_do_not_draw_our_full_record_curve
 tests/test_database_replication_comparison.py::test_database_time_common_reprocessing_uses_database_time_vector
+tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_critical_above_80
+tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_critical_at_boundary
+tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_high_at_80
+tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_high_between_20_and_80
+tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_high_just_above_20
+tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_moderate_at_20
+tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_moderate_between_10_and_20
+tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_moderate_just_above_10
+tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_acceptable_at_10
+tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_acceptable_below_10
+tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_zero_is_acceptable
+tests/test_discrepancy_classifier.py::TestTriageOutliers::test_critical_outlier_identified
+tests/test_discrepancy_classifier.py::TestTriageOutliers::test_acceptable_record_not_flagged_for_review
+tests/test_discrepancy_classifier.py::TestTriageOutliers::test_long_period_outlier_flagged
+tests/test_discrepancy_classifier.py::TestTriageOutliers::test_result_has_required_columns
+tests/test_discrepancy_classifier.py::TestTriageOutliers::test_critical_record_needs_review
+tests/test_discrepancy_classifier.py::TestTriageOutliers::test_custom_thresholds_respected
+tests/test_discrepancy_classifier.py::TestClassifyDiscrepancy::test_classify_unidad_from_uniform_ratio
+tests/test_discrepancy_classifier.py::TestClassifyDiscrepancy::test_classify_integracion_vel_dis
+tests/test_discrepancy_classifier.py::TestClassifyDiscrepancy::test_classify_algoritmo_espectral_tm
+tests/test_discrepancy_classifier.py::TestClassifyDiscrepancy::test_classify_filter_source_long_period
+tests/test_discrepancy_classifier.py::TestClassifyDiscrepancy::test_classify_registro_problematico_partial
+tests/test_discrepancy_classifier.py::TestClassifyDiscrepancy::test_classify_causa_no_identificada_fallback
+tests/test_discrepancy_classifier.py::TestClassifyDiscrepancy::test_result_has_all_required_keys
+tests/test_discrepancy_classifier.py::TestClassifyDiscrepancy::test_primary_category_is_valid
+tests/test_discrepancy_classifier.py::TestSummarizeDiscrepancyCategories::test_counts_correctly
+tests/test_discrepancy_classifier.py::TestSummarizeDiscrepancyCategories::test_percentages_sum_to_100
+tests/test_discrepancy_classifier.py::TestSummarizeDiscrepancyCategories::test_ordered_by_count_desc
 tests/test_fas_snr.py::test_fas_detects_sine_frequency
 tests/test_fas_snr.py::test_snr_crossing_selects_expected_frequency
 tests/test_fas_snr.py::test_konno_smoothing_keeps_size_and_finite_values
@@ -168,5 +196,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-149 tests collected in 1.42s
+177 tests collected in 1.31s
 ```

@@ -14,6 +14,8 @@
 | `outputs/13_hito_3b_small_batch_validation/` | ACTIVO | `scripts/22_hito_3b_run_small_batch_validation.py` / `scripts/23_hito_3b_plot_time_series.py` | Comparaciones aplicando recorte de base de tiempo idéntica al dataset original y figuras multipanel de series de tiempo. |
 | `outputs/14_hito_3b_pilot_100_records/` | ACTIVO | `scripts/25_hito_3b_run_pilot_100_records.py` | Piloto estratificado de ~100 registros: aplica el procesamiento del flujo 08 (database_time_common) a los registros del piloto pre-seleccionado (`selected_pilot_100.csv`), con criterios de exclusión estrictos, comparaciones de intensidades (PGA/PGV/CAV/Tm) y espectros (PSa) reportados vs recalculados, resúmenes de error por registro/componente/intensidad/periodo, figuras diagnósticas con CSV fuente y reporte completo. Excluye registros con metadatos críticos inválidos, ventanas desordenadas o datos H5 insuficientes. Detecta automáticamente si el H5 usa cm/s² o m/s² para aplicar conversiones correctas. |
 
+| `outputs/15_hito_3c_discrepancy_diagnostics/` | ACTIVO | `scripts/26_hito_3c_outlier_triage.py` + `scripts/27_hito_3c_classify_discrepancies.py` + `scripts/28_hito_3c_diagnostic_report.py` | Diagnóstico de discrepancias y outliers del piloto 3B: triaje por nivel (critical/high/moderate/acceptable), clasificación en 11 categorías (filter_source, integracion_vel_dis, algoritmo_espectral, componente_orientacion, causa_no_identificada, etc.), figuras diagnósticas con CSV fuente, paneles per-record para top-15 outliers, checklist de revisión manual y reporte consolidado en Markdown. |
+
 ## Outputs históricos (evidencia, no inputs)
 
 Marcados como "do-not-touch" generados en validaciones previas (Hito 2.5/2.6):

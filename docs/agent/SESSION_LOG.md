@@ -142,6 +142,17 @@
 **Próximo paso recomendado**: Analizar los outliers con error >90% (11 casos en PGA/CAV), investigar las 3 componentes FAILED y los periodos largos con alta dispersión.
 **Commit**: hito-3b: validar piloto
 
+## 2026-05-21 — Hito 3C — Diagnóstico de discrepancias
+**Objetivo**: Diagnosticar discrepancias y outliers del piloto 3B mediante triaje, clasificación en 11 categorías y reporte consolidado.
+**Archivos creados**: `src/efecto_filtrado/replication/discrepancy_classifier.py`, `tests/test_discrepancy_classifier.py`, `scripts/26_hito_3c_outlier_triage.py`, `scripts/27_hito_3c_classify_discrepancies.py`, `scripts/28_hito_3c_diagnostic_report.py`, `outputs/15_hito_3c_discrepancy_diagnostics/` (todos los outputs).
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `pytest -q`: 176 passed, 1 skipped. 28 tests nuevos en `test_discrepancy_classifier.py`.
+**Outputs generados**: `hito3c_outlier_triage.csv` (224 filas, 11 critical / 49 high / 41 moderate / 123 acceptable), `hito3c_classifications.csv` (105 clasificaciones), `hito3c_category_summary.csv`, `hito3c_category_summary.csv`, `hito3c_manual_review_checklist.csv` (35 casos), `hito3c_manifest_classified.csv`, `hito3c_diagnostic_report.md`, 8 figuras con CSV fuente, 15 paneles per-record. Categorías dominantes: filter_source (32, 30%), causa_no_identificada (24, 23%), componente_orientacion (22, 21%), integracion_vel_dis (19, 18%), algoritmo_espectral (7, 7%).
+**Decisiones registradas**: Ninguna nueva (umbrales de outlier fijados como constantes en módulo, ajustables por CLI — no requieren DEC hasta confirmación metodológica).
+**Bloqueos encontrados**: Error Unicode en print de Windows (→ reemplazar flechas Unicode por ASCII). Deprecation de `labels` en matplotlib boxplot (→ usar `tick_labels`).
+**Próximo paso recomendado**: Revisar manualmente los 35 casos en `hito3c_manual_review_checklist.csv`, en particular los 24 `causa_no_identificada` y los 22 `componente_orientacion`. Investigar fórmula de Tm en flatfile para resolver `algoritmo_espectral` (chRID000002 x3).
+**Commit**: hito-3c: diagnostico discrepancias
+
 ## 2026-05-20 — Documentación operativa — Nombres ordinales
 **Objetivo**: Hacer persistente el estándar de nombres ordinales para scripts y outputs, y renombrar los activos sin prefijo.
 **Archivos creados**: `docs/agent/NAMING_CONVENTION.md`.
