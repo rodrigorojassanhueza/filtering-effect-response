@@ -185,3 +185,47 @@
 **Bloqueos encontrados**: (1) `outputs/16_hito_3c1_targeted_fixes/` no existía — necesario generarlo ejecutando scripts 29-31 antes de proceder. (2) Script 30 tenía Unicode arrow (→, ✓) que crashea en Windows cp1252 — reemplazado por ASCII. (3) Detección de unit_scale en script 33 leía columna incorrecta (`PGA_N` en vez de `PGA_g_N`) — corregido usando `extract_flatfile_intensities_for_record`.
 **Próximo paso recomendado**: Hito 3E. PGA/CAV/Tm quedan bien reproducidos (medianas <7% post-FIX-01). PGV/PGD con discrepancia alta pendiente de investigar (causa raíz de `integracion_vel_dis`). Los 22 casos `componente_orientacion` y 24 `causa_no_identificada` requieren checklist manual antes de cualquier análisis metodológico que dependa de señales individuales.
 **Commit**: hito-3d: reporte validacion y chequeo visual
+
+## 2026-05-21 — Hito 3E — Cumplimiento con arribos H5
+**Objetivo**: Ejecutar la iteración recomendada por el audit posterior, separando contratos de pipeline y usando metadatos H5 para arribos P/S, ventanas y trazabilidad asociada.
+**Archivos creados**: `src/efecto_filtrado/processing/arrivals.py`, `tests/test_arrivals.py`, `tests/test_pipeline_mode_contracts.py`, `scripts/35_hito_3e_h5_arrival_compliance.py`, `outputs/18_hito_3e_h5_arrival_compliance/`.
+**Archivos modificados**: `config/processing_bastias.yaml`, `docs/agent/DECISIONS.md`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `python -m compileall src scripts` exitoso. `pytest -q tests`: 189 passed, 1 skipped.
+**Outputs generados**: `hito3e_arrival_window_summary.csv` (78 registros, 78 OK), `hito3e_component_traceability.csv` (234 componentes con `flc`, `fhc`, `T_usable`, fuente de ventanas H5, trigger Arias, taper y padding), `hito3e_compliance_matrix.csv` (18 requisitos: 8 OK, 5 PARTIAL, 2 BLOCKED_DATA_LIMITATION, 1 BLOCKED_EXTERNAL_SOURCE, 1 EXCLUDED_BY_SCOPE, 1 EXCLUDED_PENDING_CONFIRMATION), `hito3e_scope_and_compliance_report.md`, `README.md`, `effective_config.yaml`, `run_metadata.json`.
+**Decisiones registradas**: DEC-008 (`hito_3e_h5_arrival_source`).
+**Bloqueos encontrados**: Sin bloqueos operativos. Persisten limitaciones metodológicas: no se archivó norma completa Bastías 2026/BM16, grilla 2026 de 27 periodos no cerrada, orientación instrumental sin fuente normalizada y vel/dis H5 con placeholders en parte del dataset.
+**Próximo paso recomendado**: Implementar una corrida metodológica separada que use `methodological_replication_2026` (`filter_source=snr_recomputed`, `fhc=0.8*fNyquist`) y conectar `taper_policy` late-trigger al core solo si se decide reprocesar señales con esa regla.
+**Commit**: hito-3e: trazar cumplimiento h5
+
+## 2026-05-21 — Hito 3E — Figuras con procesamiento actual
+**Objetivo**: Replicar las familias de gráficos de Hitos 3B/3C/3D dentro del output 18 usando el procesamiento actual `database_validation_h5_current`.
+**Archivos creados**: `scripts/36_hito_3e_current_processing_figures.py`; nuevos outputs dentro de `outputs/18_hito_3e_h5_arrival_compliance/`: tablas `hito3e_*_current.csv`, `hito3e_current_processing_figures_report.md`, `hito3e_current_figure_manifest.csv`, figuras en `figures/png/`, `figures/pdf/`, `figures/csv/`, y visual checks en `figures/visual_check/`.
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `outputs/18_hito_3e_h5_arrival_compliance/README.md`, `outputs/18_hito_3e_h5_arrival_compliance/effective_config.yaml`, `outputs/18_hito_3e_h5_arrival_compliance/run_metadata.json`.
+**Tests**: Smoke run `python scripts/36_hito_3e_current_processing_figures.py --max-records 2 --skip-visual-check --output-dir outputs/18_hito_3e_h5_arrival_compliance/_smoke_36` exitoso y carpeta temporal eliminada. Corrida completa exitosa. Validación final pendiente en cierre.
+**Outputs generados**: 78 registros evaluados; 77 OK y 1 `FAILED_ALL_COMPONENTS` (`chRID000217`, candidato inicial fallido en N/E/Z). `hito3e_intensity_comparison_current.csv` (924 filas), `hito3e_spectral_comparison_current.csv` (5082 filas), `hito3e_current_outlier_triage.csv` (231 componentes), `hito3e_current_classifications.csv` (231 filas), `hito3e_current_category_summary.csv` (5 categorías), 22 figuras agregadas en PNG/PDF/CSV y 12 visual checks para `chRID000042`, `chRID000031`, `chRID000206`, `chRID000250`.
+**Decisiones registradas**: Ninguna nueva; aplica DEC-008.
+**Bloqueos encontrados**: `chRID000217` queda no comparable bajo `database_validation_h5_current` por `FAILED_INITIAL_CANDIDATE` en las tres componentes.
+**Próximo paso recomendado**: Revisar `chRID000217` si se requiere cierre completo del piloto, y luego implementar la corrida metodológica `methodological_replication_2026` separada.
+**Commit**: hito-3e: generar figuras procesamiento actual
+
+## 2026-05-21 — Hito 3E — FAS con filtro orden 8
+**Objetivo**: Agregar a los FAS de visual check una curva adicional con filtro Butterworth orden 8 y color distintivo.
+**Archivos creados**: Ninguno.
+**Archivos modificados**: `scripts/36_hito_3e_current_processing_figures.py`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `outputs/18_hito_3e_h5_arrival_compliance/README.md`, `outputs/18_hito_3e_h5_arrival_compliance/hito3e_current_processing_figures_report.md`, FAS en `outputs/18_hito_3e_h5_arrival_compliance/figures/visual_check/`.
+**Tests**: `python -m compileall scripts\36_hito_3e_current_processing_figures.py` exitoso. Smoke `--only-visual-check` en `_smoke_fas_order8` exitoso y carpeta temporal eliminada. Regeneración final `python scripts\36_hito_3e_current_processing_figures.py --only-visual-check` exitosa.
+**Outputs generados**: 4 FAS PNG y 4 FAS PDF regenerados; los CSV FAS ahora incluyen `curve=recalculado_orden_4`, `curve=recalculado_orden_8` y `curve=h5_procesado`.
+**Decisiones registradas**: Ninguna nueva.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Si el filtro orden 8 mejora visualmente la coincidencia FAS, evaluar una corrida tabular separada para cuantificar impacto en intensidades/espectros.
+**Commit**: hito-3e: agregar fas orden 8
+
+## 2026-05-21 — Hito 3E — Regeneración completa tres casos
+**Objetivo**: Regenerar todos los gráficos y tablas de Hito 3E con tres casos para comparar respuesta espectral: base de datos, filtrado orden 4 y filtrado orden 8.
+**Archivos creados**: Ninguno nuevo fuera de outputs existentes.
+**Archivos modificados**: `scripts/36_hito_3e_current_processing_figures.py`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `outputs/18_hito_3e_h5_arrival_compliance/README.md`, `outputs/18_hito_3e_h5_arrival_compliance/hito3e_current_processing_figures_report.md`, tablas y figuras bajo `outputs/18_hito_3e_h5_arrival_compliance/`.
+**Tests**: Smoke `python scripts\36_hito_3e_current_processing_figures.py --max-records 2 --skip-visual-check --output-dir outputs/18_hito_3e_h5_arrival_compliance/_smoke_three_cases` exitoso y carpeta temporal eliminada. Corrida completa `python scripts\36_hito_3e_current_processing_figures.py` exitosa.
+**Outputs generados**: `hito3e_intensity_comparison_current.csv` regenerado con 1848 filas (orden 4 y orden 8), `hito3e_spectral_comparison_current.csv` con 10164 filas, `hito3e_current_error_summary_by_period.csv` con 44 filas (22 periodos × 2 órdenes), 22 figuras agregadas PNG/PDF/CSV y 12 visual checks. Los CSV `*_spectrum.csv` de visual check contienen `base_datos`, `recalculado_orden_4` y `recalculado_orden_8`.
+**Decisiones registradas**: Ninguna nueva.
+**Bloqueos encontrados**: `chRID000217` permanece `FAILED_ALL_COMPONENTS`.
+**Próximo paso recomendado**: Comparar `error_vs_Tn` y los visual checks para decidir si orden 8 justifica una corrida metodológica formal.
+**Commit**: hito-3e: regenerar tres casos
