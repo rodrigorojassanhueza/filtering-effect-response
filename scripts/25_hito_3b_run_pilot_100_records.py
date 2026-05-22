@@ -185,19 +185,27 @@ def run_pilot() -> None:
             raw_vals = signals[raw_key]["values"]
             ref_vals = signals[ref_key]["values"]
 
-            # Some H5 files store raw in g while processed is in cm/s².
-            # Detect by comparing abs_max: if ratio << 1 (≈1/980.665), raw is in g.
             raw_absmax = np.abs(raw_vals).max()
             ref_absmax = np.abs(ref_vals).max()
             ratio_raw_ref = raw_absmax / ref_absmax if ref_absmax > 0 else 1.0
+            flat_pga_comp = float(flatfile_data.get(f"PGA_{comp}") or 0.0)
             if ratio_raw_ref < 0.05:
                 raw_acc = raw_vals * GRAVITY_SI   # g → m/s²
+            elif ref_absmax > 0 and flat_pga_comp > 0:
+                rel_mps2 = abs(ref_absmax / GRAVITY_SI - flat_pga_comp) / flat_pga_comp
+                rel_cmps2 = abs(ref_absmax / (GRAVITY_SI * 100.0) - flat_pga_comp) / flat_pga_comp
+                raw_acc = raw_vals if rel_mps2 < rel_cmps2 else raw_vals / 100.0
             else:
                 raw_acc = raw_vals / 100.0        # cm/s² → m/s²
 
             raw_time = signals[raw_key]["time"] * dt_h5    # sample index → seconds
             ref_time = signals[ref_key]["time"] * dt_h5    # sample index → seconds
-            ref_acc = ref_vals / 100.0                     # cm/s² → m/s²
+            if ref_absmax > 0 and flat_pga_comp > 0:
+                rel_mps2 = abs(ref_absmax / GRAVITY_SI - flat_pga_comp) / flat_pga_comp
+                rel_cmps2 = abs(ref_absmax / (GRAVITY_SI * 100.0) - flat_pga_comp) / flat_pga_comp
+                ref_acc = ref_vals if rel_mps2 < rel_cmps2 else ref_vals / 100.0
+            else:
+                ref_acc = ref_vals / 100.0
             flc = _safe_float(rec_dict.get(f"f_lc_{comp}_h5"))
             fhc = _safe_float(rec_dict.get(f"f_hc_{comp}_h5"))
 

@@ -1,23 +1,30 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-21 11:14:27
+- **Fecha**: 2026-05-21 17:06:02
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: '0400fbfeb35c39bdb40d14d602650539a5481f56'
+- **HEAD**: 'b2a4de21a8055542908954ebababe2e172dc0fe6'
 
 ## Últimos 3 Commits
 ```text
-0400fbf H3C.1
-a219c71 H3C-100-records
-a5aeab6 h3b.1
+b2a4de2 fix(script33): usar flujo canonico con deteccion g-units en chequeo visual
+fe9c67e fix: detectar raw H5 en unidades g vs cm/s2 en piloto
+19248e8 hito-3d: ejecutar pipeline completo (scripts 32-34) y corregir flujo canonico H5
 ```
 
 ## Última Sesión
-## 2026-05-21 — Hito 3D — Reporte y chequeo visual
+## 2026-05-21 — Hito 3E — Regeneración completa tres casos
 
 ## Tests Descubiertos
 ```text
+tests/test_arrivals.py::test_resolve_h5_arrival_windows_uses_h5_source
+tests/test_arrivals.py::test_resolve_h5_arrival_windows_accepts_nested_metadata
+tests/test_arrivals.py::test_resolve_h5_arrival_windows_rejects_missing_values
+tests/test_arrivals.py::test_resolve_h5_arrival_windows_rejects_invalid_order
+tests/test_arrivals.py::test_resolve_h5_arrival_windows_allows_coda_overlap_with_s_window
+tests/test_arrivals.py::test_late_trigger_classification_uses_arias_ratio
+tests/test_arrivals.py::test_on_time_trigger_keeps_default_taper
 tests/test_audit_review.py::test_classify_noise_quality_issue_nonstationary
 tests/test_audit_review.py::test_detect_invalid_window_issue_all_zero_metadata
 tests/test_audit_review.py::test_review_snr_smoothing_case_confirms_improvement
@@ -138,6 +145,8 @@ tests/test_output_documentation.py::test_documentation_script_execution
 tests/test_paths.py::test_paths_yaml_can_be_read
 tests/test_paths.py::test_project_and_source_are_different
 tests/test_paths.py::test_outputs_dir_inside_project
+tests/test_pipeline_mode_contracts.py::test_methodological_pipeline_does_not_use_h5_reported_filters
+tests/test_pipeline_mode_contracts.py::test_database_validation_pipeline_uses_h5_metadata_sources
 tests/test_process_bastias_single.py::test_process_component_bastias_synthetic_signal_runs
 tests/test_process_bastias_single.py::test_process_component_missing_window_fails_without_exception
 tests/test_process_bastias_single.py::test_database_time_common_applies_lag_corrected_raw_start
@@ -200,5 +209,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-181 tests collected in 1.28s
+190 tests collected in 1.60s
 ```

@@ -182,11 +182,36 @@ def main() -> None:
             fhc = _safe_float(master_row.get(f"f_hc_{comp}_h5"))
 
             try:
+                raw_vals = np.asarray(signals[raw_key]["values"], dtype=float)
+                ref_vals = np.asarray(signals[ref_key]["values"], dtype=float)
+                raw_absmax = float(np.abs(raw_vals).max()) if raw_vals.size else 0.0
+                ref_absmax = float(np.abs(ref_vals).max()) if ref_vals.size else 1.0
+                ratio_raw_ref = raw_absmax / ref_absmax if ref_absmax > 0 else 1.0
+                flat_pga_comp = float(flatfile_data.get(f"PGA_{comp}") or 0.0)
+                # Three cases: g (ratio<<1), m/s² or cm/s² (use flatfile PGA comparison)
+                if ratio_raw_ref < 0.05:
+                    raw_acc = raw_vals * GRAVITY_SI   # g → m/s²
+                elif ref_absmax > 0 and flat_pga_comp > 0:
+                    rel_mps2 = abs(ref_absmax / GRAVITY_SI - flat_pga_comp) / flat_pga_comp
+                    rel_cmps2 = abs(ref_absmax / (GRAVITY_SI * 100.0) - flat_pga_comp) / flat_pga_comp
+                    if rel_mps2 < rel_cmps2:
+                        raw_acc = raw_vals             # already m/s²
+                    else:
+                        raw_acc = raw_vals / 100.0     # cm/s² → m/s²
+                else:
+                    raw_acc = raw_vals / 100.0         # fallback cm/s²
+                # Processed signal: same unit determination
+                if ref_absmax > 0 and flat_pga_comp > 0:
+                    rel_mps2 = abs(ref_absmax / GRAVITY_SI - flat_pga_comp) / flat_pga_comp
+                    rel_cmps2 = abs(ref_absmax / (GRAVITY_SI * 100.0) - flat_pga_comp) / flat_pga_comp
+                    ref_acc = ref_vals if rel_mps2 < rel_cmps2 else ref_vals / 100.0
+                else:
+                    ref_acc = ref_vals / 100.0
                 candidate, cand_status = build_lag_corrected_candidate_from_arrays(
-                    signals[raw_key]["time"],            # synthetic time in seconds (from H5 dt metadata)
-                    signals[raw_key]["values"] / 100.0,  # cm/s² → m/s²
-                    signals[ref_key]["time"],            # synthetic time in seconds
-                    signals[ref_key]["values"] / 100.0,  # cm/s² → m/s²
+                    signals[raw_key]["time"],
+                    raw_acc,
+                    signals[ref_key]["time"],
+                    ref_acc,
                     noise_start=noise_start, flc=flc, fhc=fhc, config=config,
                 )
             except Exception as exc:

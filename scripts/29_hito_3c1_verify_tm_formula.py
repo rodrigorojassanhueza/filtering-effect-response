@@ -26,7 +26,6 @@ from efecto_filtrado.processing.process_bastias_single import process_component_
 from efecto_filtrado.processing.intensities import compute_mean_period
 from efecto_filtrado.config import load_project_config
 
-GRAVITY_CMS2 = 980.665
 COMPONENTS = ["N", "E", "Z"]
 
 # Records classified as algoritmo_espectral in hito3c

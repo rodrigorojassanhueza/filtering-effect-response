@@ -20,6 +20,8 @@
 
 | `outputs/17_hito_3d_validation_report/` | ACTIVO | `scripts/32_hito_3d_aggregate_summaries.py` + `scripts/33_hito_3d_visual_check_records.py` + `scripts/34_hito_3d_generate_report.py` | Reporte técnico de validación Hito 3D: resumen final de intensidades (PGA mediana <2%, CAV mediana <3%, Tm mediana <7% post-FIX-01), resumen espectral por periodo, inventario de 224 componentes con tiers/categorías, tabla de modos de falla (6 categorías), chequeo visual detallado para 4 registros (chRID000042 bien reproducido, chRID000031 discrepancia moderada, chRID000206 outlier extremo, chRID000250 caso diverso ShallowCrust), figuras acc/vel/dis/FAS/espectro por componente con CSV fuente, y veredicto de avance hacia Hito 3E. |
 
+| `outputs/18_hito_3e_h5_arrival_compliance/` | ACTIVO | `scripts/35_hito_3e_h5_arrival_compliance.py` + `scripts/36_hito_3e_current_processing_figures.py` | Matriz de cumplimiento y figuras Hito 3E usando arribos P/S y ventanas desde H5: declara contratos separados `database_validation_h5` y `methodological_replication_2026`, registra DEC-008, traza por registro-componente `flc`, `fhc`, `T_usable`, fuente de ventanas, clasificación late-trigger Arias, taper y padding. La extensión con script 36 reprocesa con `database_validation_h5_current`, genera tablas `hito3e_*_current.csv` para filtrados orden 4 y orden 8, 22 figuras agregadas en `figures/png|pdf|csv/` y 12 visual checks (waveforms/FAS/espectro) en `figures/visual_check/`; los espectros visuales incluyen base de datos, filtrado orden 4 y filtrado orden 8, y los FAS visuales incluyen H5 procesado, orden 4 y orden 8. |
+
 ## Outputs históricos (evidencia, no inputs)
 
 Marcados como "do-not-touch" generados en validaciones previas (Hito 2.5/2.6):

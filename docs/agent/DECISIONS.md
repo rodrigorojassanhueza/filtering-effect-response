@@ -53,3 +53,12 @@
 - Consecuencia: Nuevos scripts deben seguir `scripts/NN_descripcion.py` y nuevos outputs `outputs/NN_descripcion/`; los nombres vigentes se documentan en `docs/agent/NAMING_CONVENTION.md` y `docs/agent/outputs_catalog.md`.
 - Estado: Activa
 - No confundir con: Datos crudos, HDF5, flatfiles, outputs históricos do-not-touch o archivos auxiliares compartidos como `_common.py`.
+
+## DEC-008 — hito_3e_h5_arrival_source
+- Fecha: 2026-05-21
+- Hito: 3E
+- Decisión: En Hito 3E los arribos P/S, ventanas y marcadores relacionados se toman desde metadatos H5 (`NoiseStart`, `tP_rec`, `tS_rec`, `S_end`, `CodaStart`, `CodaEnd`) en vez de estimarse con Kalkan, PhasePApy o una relación hipocentral.
+- Motivo: Instrucción explícita del usuario para continuar las recomendaciones del audit usando los datos H5 de llegada de onda P/S.
+- Consecuencia: La ruta `database_validation_h5` conserva fuentes H5 para validación contra base; la ruta `methodological_replication_2026` queda separada y no debe usar filtros H5 reportados, pero en esta iteración también usa arribos H5 como fuente operativa. Los resultados siguen etiquetados como validación parcial contra H5, no réplica exacta Bastías 2026/BM16.
+- Estado: Activa
+- No confundir con: Cálculo externo de arribos, cambio de filtros H5, RotD o cierre documental completo de la norma 2026.

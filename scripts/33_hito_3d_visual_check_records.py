@@ -93,15 +93,26 @@ def _safe_float(val) -> float:
         return float("nan")
 
 
+def _time_seconds_33(time_values: np.ndarray, dt_h5: float) -> np.ndarray:
+    """Convert time array to seconds only if it contains sample indices (median step ≈ 1)."""
+    if time_values.size < 2:
+        return time_values
+    median_dt = float(np.nanmedian(np.diff(time_values)))
+    if np.isfinite(dt_h5) and dt_h5 > 0 and np.isfinite(median_dt) and abs(median_dt - 1.0) < 1.0e-6:
+        return time_values * dt_h5
+    return time_values
+
+
 def _build_candidates(
     record_id: str,
     master_df: pd.DataFrame,
     config: dict,
-) -> tuple[dict[str, dict], dict, float]:
-    """Run canonical pipeline for all components. Returns (candidates, signals, dt_h5)."""
+    flat_lookup: dict | None = None,
+) -> tuple[dict[str, dict], dict, float, dict[str, str]]:
+    """Run canonical pipeline for all components. Returns (candidates, signals, dt_h5, detected_ref_units)."""
     h5_path = _get_h5_path(record_id, master_df)
     if h5_path is None:
-        return {}, {}, float("nan")
+        return {}, {}, float("nan"), {}
 
     h5_config = {
         "component_labels": COMPONENTS,
@@ -113,7 +124,11 @@ def _build_candidates(
     dt_h5 = _safe_float(master_row.get("dt_h5"))
     noise_start = _safe_float(master_row.get("NoiseStart_h5"))
 
+    flat_row = flat_lookup.get(record_id) if flat_lookup else None
+    flatfile_data = extract_flatfile_intensities_for_record(pd.Series(flat_row._asdict())) if flat_row else {}
+
     candidates: dict[str, dict] = {}
+    detected_ref_units: dict[str, str] = {}
     for comp in COMPONENTS:
         raw_key = f"raw_{comp}_acc"
         ref_key = f"processed_{comp}_acc"
@@ -123,19 +138,31 @@ def _build_candidates(
         raw_vals = signals[raw_key]["values"]
         ref_vals = signals[ref_key]["values"]
 
-        # Detect raw units: if abs_max(raw)/abs_max(proc) << 1 (≈1/980.665) -> raw in g
         raw_absmax = np.abs(raw_vals).max()
         ref_absmax = np.abs(ref_vals).max()
         ratio = raw_absmax / ref_absmax if ref_absmax > 0 else 1.0
+        flat_pga_comp = float(flatfile_data.get(f"PGA_{comp}") or 0.0)
         if ratio < 0.05:
             raw_acc = raw_vals * GRAVITY_SI   # g → m/s²
             print(f"  {comp}: raw en g detectado (ratio={ratio:.4f}) -> *GRAVITY_SI")
+            detected_ref_units[comp] = "cm/s2"
+        elif ref_absmax > 0 and flat_pga_comp > 0:
+            rel_mps2 = abs(ref_absmax / GRAVITY_SI - flat_pga_comp) / flat_pga_comp
+            rel_cmps2 = abs(ref_absmax / (GRAVITY_SI * 100.0) - flat_pga_comp) / flat_pga_comp
+            if rel_mps2 < rel_cmps2:
+                raw_acc = raw_vals        # already m/s²
+                detected_ref_units[comp] = "m/s2"
+            else:
+                raw_acc = raw_vals / 100.0
+                detected_ref_units[comp] = "cm/s2"
         else:
-            raw_acc = raw_vals / 100.0        # cm/s² → m/s²
+            raw_acc = raw_vals / 100.0
+            detected_ref_units[comp] = "cm/s2"
 
-        raw_time = signals[raw_key]["time"] * dt_h5
-        ref_time = signals[ref_key]["time"] * dt_h5
-        ref_acc = ref_vals / 100.0  # cm/s² → m/s²
+        raw_time = _time_seconds_33(np.asarray(signals[raw_key]["time"], dtype=float), dt_h5)
+        ref_time = _time_seconds_33(np.asarray(signals[ref_key]["time"], dtype=float), dt_h5)
+        unit = detected_ref_units.get(comp, "cm/s2")
+        ref_acc = ref_vals if unit == "m/s2" else ref_vals / 100.0
 
         flc = _safe_float(master_row.get(f"f_lc_{comp}_h5"))
         fhc = _safe_float(master_row.get(f"f_hc_{comp}_h5"))
@@ -155,7 +182,7 @@ def _build_candidates(
 
         candidates[comp] = candidate
 
-    return candidates, signals, dt_h5
+    return candidates, signals, dt_h5, detected_ref_units
 
 
 def _savefig(fig: plt.Figure, stem: str, subdir: Path) -> None:
@@ -215,8 +242,9 @@ def plot_waveforms(record_id: str, label: str, candidates: dict[str, dict]) -> N
 
 
 def plot_fas(record_id: str, label: str, candidates: dict[str, dict],
-             signals: dict, dt_h5: float) -> None:
-    """Plot FAS per component. acc in m/s²; H5 processed in cm/s² → /100."""
+             signals: dict, dt_h5: float,
+             detected_ref_units: dict[str, str] | None = None) -> None:
+    """Plot FAS per component. acc in m/s²; H5 processed converted using detected units."""
     comps = [c for c in COMPONENTS if c in candidates]
     if not comps:
         return
@@ -237,10 +265,12 @@ def plot_fas(record_id: str, label: str, candidates: dict[str, dict],
         mask = (freq > 0.01) & (freq <= 100)
         axes[ci].loglog(freq[mask], fas[mask], lw=0.7, color="#1f77b4", label="Recalculado")
 
-        # H5 processed signal for comparison (in cm/s² → m/s²)
+        # H5 processed signal for comparison (convert to m/s² using detected units)
         ref_key = f"processed_{comp}_acc"
         if ref_key in signals:
-            ref_vals = signals[ref_key]["values"] / 100.0  # cm/s² → m/s²
+            _rv = signals[ref_key]["values"]
+            _unit = (detected_ref_units or {}).get(comp, "cm/s2")
+            ref_vals = _rv * GRAVITY_SI if _unit == "g" else (_rv if _unit == "m/s2" else _rv / 100.0)
             n = len(ref_vals)
             ref_time = np.arange(n) * dt_h5
             try:
@@ -354,13 +384,13 @@ def main() -> None:
     for record_id, label, reason in SELECTED_RECORDS:
         print(f"\n=== {record_id} ({label}) ===")
 
-        candidates, signals, dt_h5 = _build_candidates(record_id, master_df, config)
+        candidates, signals, dt_h5, detected_ref_units = _build_candidates(record_id, master_df, config, flat_lookup)
         if not candidates:
             print(f"  SKIP: sin candidatos validos")
             continue
 
         plot_waveforms(record_id, label, candidates)
-        plot_fas(record_id, label, candidates, signals, dt_h5)
+        plot_fas(record_id, label, candidates, signals, dt_h5, detected_ref_units)
         plot_spectrum(record_id, label, candidates, flat_lookup)
 
     print(f"\nChequeo visual completado. Figuras en: {VIS_DIR}")
