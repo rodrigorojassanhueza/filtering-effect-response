@@ -39,5 +39,6 @@ AGENTS.override.md
 .codex/
 .claude/
 .agents/
+.antigravitycli/
 credenciales/
 secrets/

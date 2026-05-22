@@ -21,6 +21,7 @@ SELECTED_RECORDS = [
     "chRID000010", "chRID000418", "chRID000222",
     "chRID000449", "chRID000485", "chRID000244", "chRID000363"
 ]
+GRAVITY_SI = 9.80665  # m/s²
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run small batch validation (Hito 3B)")
@@ -53,8 +54,6 @@ def run_validation():
     
     all_scalar_results = []
     all_spectral_results = []
-    
-    gravity = config.get("processing", {}).get("gravity", 980.665)
     
     for idx, row in records_to_process.iterrows():
         record_id = row["RecordID"]
@@ -92,43 +91,72 @@ def run_validation():
             res = processed.components[comp]
             if res.status != "OK" or res.acc_corrected.size == 0:
                 continue
-                
+
+            # Detect raw H5 units: three cases — g, cm/s², or m/s².
+            # ratio << 1 → g; otherwise use flatfile PGA to distinguish cm/s² from m/s².
+            proc_key = f"processed_{comp}_acc"
+            h5_proc_vals = np.asarray(
+                processed.h5_processed_signals.get(proc_key, {}).get("values", []), dtype=float
+            )
+            raw_absmax = float(np.abs(res.acc_corrected).max())
+            ref_absmax = float(np.abs(h5_proc_vals).max()) if h5_proc_vals.size else 0.0
+            ratio = raw_absmax / ref_absmax if ref_absmax > 0 else 1.0
+            flat_pga_comp = float(flatfile_data.get(f"PGA_{comp}") or 0.0)
+            if ratio < 0.05:
+                # Raw is in g (factor ~980 smaller than cm/s² processed signal)
+                acc_ms2 = res.acc_corrected * GRAVITY_SI
+                vel_ms = res.vel_corrected * GRAVITY_SI if res.vel_corrected.size else None
+                dis_m = res.disp_corrected * GRAVITY_SI if res.disp_corrected.size else None
+            elif ref_absmax > 0 and flat_pga_comp > 0:
+                # Use flatfile PGA to distinguish m/s² from cm/s²
+                rel_mps2 = abs(ref_absmax / GRAVITY_SI - flat_pga_comp) / flat_pga_comp
+                rel_cmps2 = abs(ref_absmax / (GRAVITY_SI * 100.0) - flat_pga_comp) / flat_pga_comp
+                if rel_mps2 < rel_cmps2:
+                    # Already in m/s² — no conversion needed
+                    acc_ms2 = res.acc_corrected
+                    vel_ms = res.vel_corrected if res.vel_corrected.size else None
+                    dis_m = res.disp_corrected if res.disp_corrected.size else None
+                else:
+                    acc_ms2 = res.acc_corrected / 100.0   # cm/s² → m/s²
+                    vel_ms = res.vel_corrected / 100.0 if res.vel_corrected.size else None
+                    dis_m = res.disp_corrected / 100.0 if res.disp_corrected.size else None
+            else:
+                # Fallback: assume cm/s²
+                acc_ms2 = res.acc_corrected / 100.0
+                vel_ms = res.vel_corrected / 100.0 if res.vel_corrected.size else None
+                dis_m = res.disp_corrected / 100.0 if res.disp_corrected.size else None
+
             intensities = compute_intensity_set(
                 time=res.time,
-                acc=res.acc_corrected,
-                vel=res.vel_corrected if res.vel_corrected.size else None,
-                dis=res.disp_corrected if res.disp_corrected.size else None,
-                gravity=gravity / 100.0  # if gravity in cm/s2, this wants m/s2
+                acc=acc_ms2,
+                vel=vel_ms,
+                dis=dis_m,
+                gravity=GRAVITY_SI,
             )
-            
-            recomputed_data[f"PGA_{comp}"] = intensities.pga
-            recomputed_data[f"PGV_{comp}"] = intensities.pgv if intensities.pgv is not None else -999
+
+            # Convert to flatfile units: PGA/PSa in g, PGV in cm/s, CAV in m/s
+            recomputed_data[f"PGA_{comp}"] = intensities.pga / GRAVITY_SI
+            recomputed_data[f"PGV_{comp}"] = (intensities.pgv * 100.0) if intensities.pgv is not None else -999
             recomputed_data[f"PGD_{comp}"] = intensities.pgd if intensities.pgd is not None else -999
             recomputed_data[f"CAV_{comp}"] = intensities.cav
             recomputed_data[f"Arias_{comp}"] = intensities.arias_intensity
             recomputed_data[f"Tm_{comp}"] = intensities.mean_period if intensities.mean_period is not None else -999
-            
+
             if flatfile_tn is not None and len(flatfile_tn) > 0:
                 psa = compute_pseudo_spectral_acceleration(
                     time=res.time,
-                    acc=res.acc_corrected,
+                    acc=acc_ms2,
                     periods=np.array(flatfile_tn),
                     damping=0.05
                 )
-                recomputed_data[f"PSa_{comp}"] = psa
-                
-        unit_scale = 1.0
-        pga_n_flat = flatfile_data.get("PGA_N")
-        if pga_n_flat and "PGA_N" in recomputed_data:
-            pga_recomp_g = recomputed_data["PGA_N"] / gravity
-            if pga_n_flat > 0 and (pga_recomp_g / pga_n_flat) < 0.1:
-                unit_scale = 100.0
-                
+                recomputed_data[f"PSa_{comp}"] = np.asarray(psa) / GRAVITY_SI
+
+        # All values already in flatfile units — conversion factors are all 1.0
         conversion = {
-            "PGA_N": unit_scale/gravity, "PGA_E": unit_scale/gravity, "PGA_Z": unit_scale/gravity,
-            "PSa_N": unit_scale/gravity, "PSa_E": unit_scale/gravity, "PSa_Z": unit_scale/gravity,
-            "PGV_N": unit_scale, "PGV_E": unit_scale, "PGV_Z": unit_scale,
-            "CAV_N": unit_scale, "CAV_E": unit_scale, "CAV_Z": unit_scale,
+            "PGA_N": 1.0, "PGA_E": 1.0, "PGA_Z": 1.0,
+            "PSa_N": 1.0, "PSa_E": 1.0, "PSa_Z": 1.0,
+            "PGV_N": 1.0, "PGV_E": 1.0, "PGV_Z": 1.0,
+            "CAV_N": 1.0, "CAV_E": 1.0, "CAV_Z": 1.0,
         }
                 
         comparison = compare_record_intensities(recomputed_data, flatfile_data, conversion)

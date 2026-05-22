@@ -2,6 +2,39 @@ processing_reference: "Bastias_2016_BM16_and_Bastias_2026"
 process_component_by_component: true
 component_processing: true
 
+pipeline_modes:
+  database_validation_h5:
+    description: "Validacion contra señales y metadatos H5 existentes."
+    arrival_source: h5_metadata
+    filter_source: h5_reported
+    trace_scope: auto
+    compare_against_h5_processed: true
+  methodological_replication_2026:
+    description: "Ruta metodologica 2026 sin usar filtros H5 reportados."
+    arrival_source: h5_metadata
+    filter_source: snr_recomputed
+    trace_scope: full_record
+    high_cut_source: 0.8_nyquist
+    use_h5_reported_filters: false
+    rotd_enabled: false
+
+arrivals:
+  source_for_hito_3e: h5_metadata
+  external_estimator_fallback: none
+  required_metadata:
+    - NoiseStart
+    - tP_rec
+    - tS_rec
+    - S_end
+    - CodaStart
+    - CodaEnd
+
+late_trigger:
+  arias_ratio_threshold: 0.05
+  ratio_definition: "D00-05/D05-95"
+  default_taper: none
+  late_trigger_taper: cosine_5_percent
+
 database_time_common:
   enabled: true
   reference: "H5 Processed_data time grid"
