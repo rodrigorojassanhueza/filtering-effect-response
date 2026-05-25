@@ -1,26 +1,32 @@
 # Hitos del proyecto
 
-## Completados (detalle pendiente — Rodrigo completará)
+## Completados
 
-- Hito 0 — bootstrap (esta sesión)
-- Hito 1 — [pendiente]
-- Hito 2.x — procesamiento Bastías validación (detalle pendiente)
-- Hito 2.6B — [pendiente]
+- Hito 0 — bootstrap y contratos iniciales.
+- Hito 1 — base operativa de lectura, configuración y utilidades.
+- Hito 2.x — validación del procesamiento tipo Bastías y auditorías FLC/trace-scope.
+- Hito 2.6B — chequeos de kernel y limpieza documental.
+- Hito 3A — validación small-batch contra flatfiles y señales H5.
+- Hito 3B — piloto escalado de 100 candidatos, 78 aceptados y exclusiones documentadas.
+- Hito 3C — diagnóstico de discrepancias y checklist manual.
+- Hito 3C.1 — correcciones dirigidas: Tm resuelto; PGV/PGD aún pendiente.
+- Hito 3D — reporte técnico de validación y chequeos visuales representativos.
+- Hito 3E — cumplimiento con arribos/ventanas H5 y figuras de procesamiento actual.
+- Hito 3E.1 — cierre formal de validación escalada en `outputs/19_hito_3e_validation_closure/`.
 
-## En curso
+## Estado actual
 
-(ninguno)
+- Hito 3 queda cerrado como `VALIDADO_CON_LIMITACIONES`.
+- Hito 4A / capa Damiani queda habilitado como `READY_WITH_CONDITIONS`.
 
 ## Próximos
 
-- Hito 2.7 — documentar outputs y data_index
-- Hito 3A — flatfile intensity mapping (validación sintética)
-- Hito 3B — validación con 1 registro real
-- Hito 3C — validación con 5-10 registros
-- Hito 3D — piloto 100 registros
-- Hito 3E — figuras y reporte de validación
-- Hito 3F — cierre Hito 3
+- Hito 4A — iniciar capa Damiani como consumidor de outputs validados, sin modificar datos fuente ni Hito 3.
+- Hito 4A — congelar dataset inicial excluyendo `chRID000217`, registros excluidos y componentes `requires_manual_review`.
+- Hito 4A — resolver decisiones metodológicas pendientes listadas en `outputs/19_hito_3e_validation_closure/hito3e_methodological_decisions.csv`.
 
-## Futuros (sin scope detallado)
+## Condiciones antes de conclusiones finales
 
-- Damiani sensitivity (capa nueva, ver DEC-003)
+- No declarar réplica exacta Bastías 2026/BM16 hasta archivar la fuente normativa completa.
+- No usar PGV/PGD como variable primaria hasta cerrar `integracion_vel_dis`.
+- Tratar periodos largos como sensibilidad de filtro, especialmente Tn > 5 s.

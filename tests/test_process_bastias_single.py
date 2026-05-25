@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from efecto_filtrado.processing.process_bastias_single import process_component_bastias
+from efecto_filtrado.processing.process_bastias_single import compute_fhc_from_sampling_rate, process_component_bastias
 
 
 def test_process_component_bastias_synthetic_signal_runs() -> None:
@@ -65,6 +65,14 @@ def test_database_time_common_applies_lag_corrected_raw_start() -> None:
     assert result.original_acc_lag_samples == 50
     assert result.corrected_acc_lag_samples == 0
     assert result.corrected_acc_correlation > result.original_acc_correlation
+
+
+def test_fhc_from_fs_100_hz_is_40_hz() -> None:
+    assert compute_fhc_from_sampling_rate(100.0) == 40.0
+
+
+def test_fhc_from_fs_200_hz_is_80_hz() -> None:
+    assert compute_fhc_from_sampling_rate(200.0) == 80.0
 
 
 def _metadata() -> dict:

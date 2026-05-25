@@ -229,3 +229,80 @@
 **Bloqueos encontrados**: `chRID000217` permanece `FAILED_ALL_COMPONENTS`.
 **Próximo paso recomendado**: Comparar `error_vs_Tn` y los visual checks para decidir si orden 8 justifica una corrida metodológica formal.
 **Commit**: hito-3e: regenerar tres casos
+
+## 2026-05-22 — Hito 3E.1 — Cierre de validación escalada
+**Objetivo**: Cerrar formalmente la validación escalada del Hito 3, guardar el cierre en una carpeta nueva `19_...`, generar visual checks para los 100 registros Mw>7 `Interface`/`Inslab` con H5 existente y mayor PGA, y definir si Hito 4A/Damiani puede comenzar.
+**Archivos creados**: `outputs/19_hito_3e_validation_closure/` con `hito3e_closure_report.md`, `hito3e_open_issues.csv`, `hito3e_methodological_decisions.csv`, `hito3e_hito4_prerequisites.md`, `hito3e_validation_status.md`, `hito3e_records_excluded_or_requires_review.csv`, `hito3e_visual_check_selection.csv`, `hito3e_visual_check_manifest.csv`, `hito3e_visual_check_failure_log.csv`, `hito3e_visual_check_summary.csv`, `hito3e_closure_evidence_summary.csv`, `README.md`, `effective_config.yaml`, `run_metadata.json`, y visual checks en `figures/visual_check/png|pdf|csv/`.
+**Archivos modificados**: `docs/agent/HITOS.md`, `docs/agent/ARCHITECTURE.md`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `python -m compileall src` exitoso. `pytest -q`: 189 passed, 1 skipped.
+**Outputs generados**: Selección top-100 por `PGA_g_max=max(PGA_g_N,PGA_g_E,PGA_g_Z)` dentro de registros con H5 existente, Mw>7 y `TectonicType in [Interface, Inslab]`; 99/100 visual checks completos (waveforms, FAS y espectro) y 1 `FAILED_ALL_COMPONENTS` (`chRID000217`). Los nombres de figuras incluyen magnitud, fecha, estación y dirección `dirNEZ`.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`; las decisiones metodológicas pendientes quedaron en `hito3e_methodological_decisions.csv` para confirmación futura.
+**Bloqueos encontrados**: `chRID000217` falla N/E/Z con `FAILED_INITIAL_CANDIDATE`; PGV/PGD siguen no cerrados por `integracion_vel_dis`; réplica exacta Bastías 2026/BM16 sigue bloqueada por fuente normativa no archivada.
+**Próximo paso recomendado**: Iniciar Hito 4A como capa Damiani `READY_WITH_CONDITIONS`, excluyendo `chRID000217`, registros excluidos y componentes `requires_manual_review`, y confirmando política de filtros/rango de periodos antes de una corrida final.
+**Commit**: hito-3e: cerrar validación
+
+## 2026-05-22 — Hito 3E.1 — Regeneración visual con orden 6
+**Objetivo**: Regenerar todos los gráficos de `outputs/19_hito_3e_validation_closure/figures/visual_check/` reemplazando los actuales e incorporando el caso adicional de filtro orden 6.
+**Archivos creados**: Ninguno nuevo fuera de `outputs/19_hito_3e_validation_closure/`.
+**Archivos modificados**: `outputs/19_hito_3e_validation_closure/` (297 PNG, 297 PDF y 297 CSV visuales reemplazados; manifest, failure log, summary, README y reportes de cierre actualizados), `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: Validación de contenido CSV de waveforms/FAS/espectro exitosa: `recalculado_orden_6` aparece junto a `recalculado_orden_4` y `recalculado_orden_8`.
+**Outputs generados**: Visual checks top-100 regenerados con curvas orden 4/6/8 en waveforms, FAS y espectros; FAS conserva `h5_procesado` y espectros conservan `base_datos`. Resultado: 99/100 OK y 1 `FAILED_ALL_COMPONENTS` (`chRID000217`).
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`.
+**Bloqueos encontrados**: `chRID000217` sigue fallando N/E/Z con `FAILED_INITIAL_CANDIDATE` para órdenes 4, 6 y 8.
+**Próximo paso recomendado**: Si el orden 6 se usará como alternativa metodológica en Hito 4A, cuantificarlo en tablas agregadas antes de usarlo para conclusiones.
+**Commit**: hito-3e: agregar orden 6 visual
+
+## 2026-05-23 — Hito 3E.1 — Visualización de cutoffs H5 vs propios
+**Objetivo**: Regenerar los gráficos visuales de `outputs/19_hito_3e_validation_closure/` mostrando `f_lc`/`f_hc` H5 junto a `f_lc`/`f_hc` propios, y usar una paleta discreta de colores claramente distintos.
+**Archivos creados**: `outputs/19_hito_3e_validation_closure/hito3e_visual_check_cutoffs.csv`.
+**Archivos modificados**: `outputs/19_hito_3e_validation_closure/` (297 PNG, 297 PDF y 297 CSV visuales reemplazados; manifest, summary, README y reportes de cierre actualizados), `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: Validación de CSV fuente exitosa: FAS contiene curvas `recalculado_orden_4/6/8`, `h5_procesado`, `f_lc H5`, `f_hc H5`, `f_lc mio (SNR)`, `f_hc mio (0.8 Nyq)`; espectros contienen base, órdenes 4/6/8 y marcadores `T=1/f`.
+**Outputs generados**: `hito3e_visual_check_cutoffs.csv` con 300 componentes; 246 cutoffs propios OK, 45 `FAILED_EXCEPTION`, 6 `FAILED_INVALID_WINDOWS`, 3 `FAILED_NO_SNR_CROSSING`. Visual checks: 99/100 OK y 1 `FAILED_ALL_COMPONENTS` (`chRID000217`).
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`; se aplican DEC-008 y la política metodológica ya documentada (`f_lc` propio por SNR KO b=20 min 0.02; `f_hc` propio por 0.8 Nyquist).
+**Bloqueos encontrados**: Algunos cutoffs propios no se recomputan por ventanas inválidas o sin cruce SNR; se conservan cutoffs H5 en los gráficos y se registra el estado por componente.
+**Próximo paso recomendado**: Si Hito 4A usará filtros propios, excluir o tratar por separado los 54 componentes sin cutoff propio OK.
+**Commit**: hito-3e: mostrar cutoffs
+
+## 2026-05-23 — Hito 3E.1 — Regeneración visual tras corrección f_lc/f_hc
+**Objetivo**: Regenerar los resultados de `outputs/19_hito_3e_validation_closure/`, especialmente visual checks, después de corregir `f_lc` para usar el primer cruce estricto `SNR_smooth > 3` sin excluir frecuencias bajo 0.02 Hz antes del cruce, y `f_hc=0.8*Nyquist`.
+**Archivos creados**: `scripts/37_regenerate_hito_3e1_visual_checks.py`.
+**Archivos modificados**: `outputs/19_hito_3e_validation_closure/` (visual checks PNG/PDF/CSV, manifest, failure log, summary, cutoffs, README, reportes, config efectiva y metadata), `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `python -m compileall scripts\37_regenerate_hito_3e1_visual_checks.py` exitoso. Smoke `python scripts\37_regenerate_hito_3e1_visual_checks.py --max-records 1 --output-dir outputs\19_hito_3e_validation_closure\_smoke_37_headers` exitoso y carpeta temporal eliminada. Regeneración completa `python scripts\37_regenerate_hito_3e1_visual_checks.py` exitosa. `python -m pytest tests/ -q`: 195 passed, 1 skipped.
+**Outputs generados**: Visual checks top-100 regenerados con curvas orden 4/6/8, H5 procesado en FAS, base de datos en espectros y marcadores `f_lc/f_hc` H5 vs propios. Resultado: 99/100 registros completos, 297 PNG, 297 PDF y 297 CSV. `hito3e_visual_check_cutoffs.csv` contiene 300 componentes; 243 OK, 45 `FAILED_EXCEPTION`, 6 `FAILED_INVALID_WINDOWS`, 3 `FAILED_NO_SNR_CROSSING` y 3 `FAILED_DATABASE_TIME_WINDOW_OUTSIDE_RAW`. Todos los componentes registran `f_hc_ours_source=0.8_nyquist`.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`; se aplican DEC-008 y la separación de validación H5 vs cálculo metodológico propio ya codificada.
+**Bloqueos encontrados**: `chRID000217` sigue fallando N/E/Z con `FAILED_INITIAL_CANDIDATE`. Persisten 57 componentes sin cutoff propio OK por ventanas, excepciones o ausencia de cruce SNR; se conservan cutoffs H5 solo como referencia visual.
+**Próximo paso recomendado**: Si Hito 4A usa filtros propios, excluir o tratar explícitamente los 57 componentes sin cutoff propio OK y usar `scripts/37_regenerate_hito_3e1_visual_checks.py` como generador reproducible de carpeta 19.
+**Commit**: hito-3e: regenerar visual checks
+
+## 2026-05-23 — Hito 3E.1 — Auditoría diferencias cutoffs H5 vs propios
+**Objetivo**: Auditar por qué `f_lc` y `f_hc` propios pueden diferir de los valores H5 aun implementando el criterio metodológico de Bastías 2026, tomando 2026 por sobre BM16 cuando hay conflicto.
+**Archivos creados**: `outputs/20_flc_fhc_h5_difference_audit/audit_report.md`, `outputs/20_flc_fhc_h5_difference_audit/cutoff_difference_summary.csv`, `outputs/20_flc_fhc_h5_difference_audit/cutoff_status_counts.csv`, `outputs/20_flc_fhc_h5_difference_audit/fhc_h5_vs_ours_pairs.csv`, `outputs/20_flc_fhc_h5_difference_audit/largest_flc_differences_ok_components.csv`, `outputs/20_flc_fhc_h5_difference_audit/example_component_cutoffs.csv`.
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: No se modificó código; auditoría por lectura de PDFs locales, H5 puntuales y `outputs/19_hito_3e_validation_closure/hito3e_visual_check_cutoffs.csv`.
+**Outputs generados**: Reporte liviano que documenta: H5 guarda `f_lc/f_hc` como metadata/flatfile; `f_hc` H5 no sigue mayoritariamente `0.4*fs` (270/300 componentes difieren); `f_lc` propio difiere en 228/243 componentes OK; las causas plausibles incluyen conflicto BM16/2026 para `f_hc`, detalles numéricos no especificados para `f_lc`, calidad de ventanas/ruido, posible curaduría/redondeo y fuente exacta de ventanas.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`.
+**Bloqueos encontrados**: No se dispone del código original que generó los cutoffs H5, por lo que no se puede demostrar equivalencia bit-a-bit; solo explicar y cuantificar discrepancias.
+**Próximo paso recomendado**: Para cerrar causalidad de `f_lc`, correr una auditoría dirigida por casos extremos probando variantes de FFT/taper/SNR/rule/window y comparando contra `f_lc_h5`.
+**Commit**: hito-3e: auditar diferencias cutoffs
+
+## 2026-05-24 — Hito 3E.1 — Gráficos FLC registros seleccionados
+**Objetivo**: Generar dos gráficos para los 100 registros seleccionados: `f_lc` H5 vs magnitud con un punto por registro, y `f_lc` propio vs `f_lc` H5.
+**Archivos creados**: `scripts/39_plot_flc_selected_records.py`, `outputs/22_hito_3e1_flc_selected_record_figures/`.
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\39_plot_flc_selected_records.py` exitoso. `python -m pytest tests/ -q`: 195 passed, 1 skipped.
+**Outputs generados**: `hito3e1_record_flc_summary.csv` con 100 registros; `fig_flc_h5_vs_mw_selected_records` en PNG/PDF/CSV con 100 puntos; `fig_flc_ours_vs_h5_selected_records` en PNG/PDF/CSV con 82 puntos graficables; `hito3e1_flc_figure_manifest.csv`, `hito3e1_flc_figures_report.md`, `README.md`, `effective_config.yaml` y `run_metadata.json`. La agregación record-level usa mediana de componentes N/E/Z; para el gráfico propio vs H5 usa mediana solo en componentes con `own_cutoff_status=OK`.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`.
+**Bloqueos encontrados**: 18 registros seleccionados no tienen par graficable en `f_lc` propio porque ningún componente tiene cutoff propio OK en `outputs/19_hito_3e_validation_closure/hito3e_visual_check_cutoffs.csv`.
+**Próximo paso recomendado**: Si se requiere una lectura por componente o por dirección de PGA máxima, regenerar una variante explícita manteniendo este output como resumen record-level.
+**Commit**: hito-3e: graficar flc seleccionados
+
+## 2026-05-24 — Hito 3E.1 — Gráficos FHC registros seleccionados
+**Objetivo**: Generar los gráficos equivalentes para `f_hc`: `f_hc` H5 vs magnitud con un punto por registro, y `f_hc` propio vs `f_hc` H5 para los 100 registros seleccionados.
+**Archivos creados**: `scripts/40_plot_fhc_selected_records.py`, `outputs/23_hito_3e1_fhc_selected_record_figures/`.
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\40_plot_fhc_selected_records.py` exitoso. `python -m pytest tests/ -q`: 195 passed, 1 skipped.
+**Outputs generados**: `hito3e1_record_fhc_summary.csv` con 100 registros; `fig_fhc_h5_vs_mw_selected_records` en PNG/PDF/CSV con 100 puntos; `fig_fhc_ours_vs_h5_selected_records` en PNG/PDF/CSV con 100 puntos; `hito3e1_fhc_figure_manifest.csv`, `hito3e1_fhc_figures_report.md`, `README.md`, `effective_config.yaml` y `run_metadata.json`. La agregación record-level usa mediana de componentes N/E/Z; `f_hc` propio proviene de `0.8_nyquist`.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`.
+**Bloqueos encontrados**: Ninguno; `f_hc` H5 y propio están disponibles para los 300 componentes de los 100 registros.
+**Próximo paso recomendado**: Si se desea comparar densidad de puntos superpuestos, generar una variante con etiquetas de conteo por par discreto (`f_hc_H5`, `f_hc_mio`) sin alterar los valores exactos del CSV fuente.
+**Commit**: hito-3e: graficar fhc seleccionados

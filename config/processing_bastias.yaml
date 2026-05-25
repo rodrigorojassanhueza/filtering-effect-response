@@ -3,6 +3,20 @@ process_component_by_component: true
 component_processing: true
 
 pipeline_modes:
+  h5_validation:
+    description: "Validacion contra señales y metadatos H5 existentes."
+    arrival_source: h5_metadata
+    filter_source: h5_reported
+    trace_scope: auto
+    compare_against_h5_processed: true
+  methodological:
+    description: "Ruta metodologica 2026 sin usar filtros H5 reportados."
+    arrival_source: h5_metadata
+    filter_source: snr_recomputed
+    trace_scope: full_record
+    high_cut_source: 0.8_nyquist
+    use_h5_reported_filters: false
+    rotd_enabled: false
   database_validation_h5:
     description: "Validacion contra señales y metadatos H5 existentes."
     arrival_source: h5_metadata

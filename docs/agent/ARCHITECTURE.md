@@ -14,8 +14,8 @@
 4. **`directionality`** — ACTIVE
    Propósito: Análisis de direccionalidad, RotD, ángulos, componentes horizontales y verticales.
 
-5. **`damiani_sensitivity`** — **PLANNED**
-   Propósito: Análisis de sensibilidad de filtrado y respuesta estructural. (No existe código aún).
+5. **`damiani_sensitivity`** — **CLEARED_TO_START_HITO_4A**
+   Propósito: Análisis de sensibilidad de filtrado y respuesta estructural. No existe código aún; queda habilitada como capa consumidora de outputs validados, no como modificadora de datos fuente ni de Hito 3.
 
 6. **`io`** — ACTIVE
    Propósito: Utilidades de entrada/salida y generación de figuras.
@@ -26,4 +26,6 @@ Los scripts y archivos en `scripts/19_*`, `scripts/20_*`, `patch_*.py`, `test_nj
 
 ## Dependencias entre capas
 
-- **`damiani_sensitivity`** consume productos de `core/database` y `replication`, pero **no los modifica** (ver DEC-003).
+- **`damiani_sensitivity`** consume productos de `core/database` y `replication`, pero **no los modifica**.
+- La entrada inicial de Hito 4A debe usar las tablas de cierre en `outputs/19_hito_3e_validation_closure/`, especialmente `hito3e_records_excluded_or_requires_review.csv` y `hito3e_methodological_decisions.csv`.
+- La capa Damiani puede iniciar con estado `READY_WITH_CONDITIONS`: aceleración, PGA, CAV, Tm y PSa hasta ~3 s son entradas defendibles; PGV/PGD, periodos largos, `chRID000217` y componentes `requires_manual_review` quedan fuera salvo decisión metodológica explícita.

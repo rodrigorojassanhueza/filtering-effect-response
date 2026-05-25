@@ -51,11 +51,11 @@ def select_flc_from_snr(
     threshold: float = 3.0,
     flc_min_hz: float = 0.02,
 ) -> float:
-    """Select first frequency where SNR crosses a threshold."""
+    """Select low-cut as max(first strict SNR crossing, configured minimum)."""
     freq_arr = np.asarray(freq, dtype=float)
     snr_arr = np.asarray(snr, dtype=float)
-    mask = (freq_arr >= float(flc_min_hz)) & np.isfinite(freq_arr) & np.isfinite(snr_arr)
-    crossing = np.where(mask & (snr_arr >= float(threshold)))[0]
+    mask = np.isfinite(freq_arr) & np.isfinite(snr_arr)
+    crossing = np.where(mask & (snr_arr > float(threshold)))[0]
     if crossing.size == 0:
         raise ValueError("FAILED_NO_SNR_CROSSING")
     return float(max(freq_arr[crossing[0]], flc_min_hz))

@@ -568,21 +568,22 @@ def _median_dt(time: np.ndarray) -> float:
     return dt
 
 
+def compute_fhc_from_sampling_rate(fs: float) -> float:
+    sample_rate = float(fs)
+    if not np.isfinite(sample_rate) or sample_rate <= 0:
+        raise ValueError("A positive sampling rate is required.")
+    return 0.4 * sample_rate
+
+
+def compute_fhc_from_dt(dt: float) -> float:
+    time_step = float(dt)
+    if not np.isfinite(time_step) or time_step <= 0:
+        raise ValueError("A positive time step is required.")
+    return compute_fhc_from_sampling_rate(1.0 / time_step)
+
+
 def _select_fhc(component: str, metadata: dict[str, Any], dt: float, processing: dict[str, Any]) -> tuple[float, str]:
-    filter_cfg = processing.get("filter", {})
-    nyquist = 0.5 / dt
-    if filter_cfg.get("use_h5_reported_fhc_if_available", True):
-        value = metadata.get(f"f_hc_{component}")
-        try:
-            fhc = float(value)
-        except (TypeError, ValueError):
-            fhc = math.nan
-        if np.isfinite(fhc) and fhc > 0:
-            return min(fhc, 0.999 * nyquist), "h5_metadata"
-    fallback = filter_cfg.get("high_cut_fallback", "0.8_nyquist")
-    if fallback == "0.8_nyquist":
-        return 0.8 * nyquist, "fallback_0.8_nyquist"
-    return 0.8 * nyquist, "fallback_default"
+    return compute_fhc_from_dt(dt), "0.8_nyquist"
 
 
 def _pad_signal(signal: np.ndarray, dt: float, processing: dict[str, Any]) -> tuple[np.ndarray, int]:

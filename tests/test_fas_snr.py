@@ -22,6 +22,25 @@ def test_snr_crossing_selects_expected_frequency() -> None:
     assert select_flc_from_snr(freq, snr, threshold=3.0, flc_min_hz=0.02) == 0.05
 
 
+def test_snr_crossing_below_min_returns_minimum_frequency() -> None:
+    freq = np.array([0.0, 0.01, 0.02, 0.05])
+    snr = np.array([np.nan, 3.1, 2.0, 4.0])
+    assert select_flc_from_snr(freq, snr, threshold=3.0, flc_min_hz=0.02) == 0.02
+
+
+def test_snr_crossing_above_min_returns_crossing_frequency() -> None:
+    freq = np.array([0.0, 0.01, 0.02, 0.05])
+    snr = np.array([np.nan, 2.0, 3.0, 3.5])
+    assert select_flc_from_snr(freq, snr, threshold=3.0, flc_min_hz=0.02) == 0.05
+
+
+def test_snr_equal_to_threshold_is_not_crossing() -> None:
+    freq = np.array([0.0, 0.01, 0.02, 0.05])
+    snr = np.array([np.nan, 3.0, 3.0, 2.9])
+    with pytest.raises(ValueError, match="FAILED_NO_SNR_CROSSING"):
+        select_flc_from_snr(freq, snr, threshold=3.0, flc_min_hz=0.02)
+
+
 def test_konno_smoothing_keeps_size_and_finite_values() -> None:
     freq = np.linspace(0.01, 10.0, 200)
     values = 1.0 + np.sin(freq)

@@ -1,20 +1,20 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-21 17:06:02
+- **Fecha**: 2026-05-24 13:45:01
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: 'b2a4de21a8055542908954ebababe2e172dc0fe6'
+- **HEAD**: 'bef1f862bd3bce878d42380814a3fee70713dcbe'
 
 ## Últimos 3 Commits
 ```text
-b2a4de2 fix(script33): usar flujo canonico con deteccion g-units en chequeo visual
-fe9c67e fix: detectar raw H5 en unidades g vs cm/s2 en piloto
-19248e8 hito-3d: ejecutar pipeline completo (scripts 32-34) y corregir flujo canonico H5
+bef1f86 Merge branch 'main' of https://github.com/rodrigorojassanhueza/efecto_filtrado_respuesta
+9267f44 Limpieza repo
+6b3fdea CorrecciÃ³n criterio de filtrado
 ```
 
 ## Última Sesión
-## 2026-05-21 — Hito 3E — Regeneración completa tres casos
+## 2026-05-24 — Hito 3E.1 — Gráficos FHC registros seleccionados
 
 ## Tests Descubiertos
 ```text
@@ -71,6 +71,9 @@ tests/test_discrepancy_classifier.py::TestSummarizeDiscrepancyCategories::test_p
 tests/test_discrepancy_classifier.py::TestSummarizeDiscrepancyCategories::test_ordered_by_count_desc
 tests/test_fas_snr.py::test_fas_detects_sine_frequency
 tests/test_fas_snr.py::test_snr_crossing_selects_expected_frequency
+tests/test_fas_snr.py::test_snr_crossing_below_min_returns_minimum_frequency
+tests/test_fas_snr.py::test_snr_crossing_above_min_returns_crossing_frequency
+tests/test_fas_snr.py::test_snr_equal_to_threshold_is_not_crossing
 tests/test_fas_snr.py::test_konno_smoothing_keeps_size_and_finite_values
 tests/test_fas_snr.py::test_compute_snr_interpolates_noise
 tests/test_filter_sources.py::test_resolve_h5_reported_filter_global_metadata
@@ -147,9 +150,12 @@ tests/test_paths.py::test_project_and_source_are_different
 tests/test_paths.py::test_outputs_dir_inside_project
 tests/test_pipeline_mode_contracts.py::test_methodological_pipeline_does_not_use_h5_reported_filters
 tests/test_pipeline_mode_contracts.py::test_database_validation_pipeline_uses_h5_metadata_sources
+tests/test_pipeline_mode_contracts.py::test_legacy_pipeline_mode_names_remain_available
 tests/test_process_bastias_single.py::test_process_component_bastias_synthetic_signal_runs
 tests/test_process_bastias_single.py::test_process_component_missing_window_fails_without_exception
 tests/test_process_bastias_single.py::test_database_time_common_applies_lag_corrected_raw_start
+tests/test_process_bastias_single.py::test_fhc_from_fs_100_hz_is_40_hz
+tests/test_process_bastias_single.py::test_fhc_from_fs_200_hz_is_80_hz
 tests/test_processing_audit.py::test_time_alignment_detects_lag_and_scale
 tests/test_processing_audit.py::test_select_records_for_integrated_audit_prioritizes_representative_cases
 tests/test_processing_audit.py::test_classify_processing_discrepancy_synthetic_cases
@@ -209,5 +215,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-190 tests collected in 1.60s
+196 tests collected in 1.46s
 ```
