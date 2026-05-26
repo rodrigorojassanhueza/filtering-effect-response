@@ -1,4 +1,4 @@
-"""Plot record-level f_hc summaries for the selected Hito 3E.1 records."""
+"""Plot f_hc summaries for the selected Hito 3E.1 records."""
 
 from __future__ import annotations
 
@@ -45,14 +45,14 @@ def main() -> None:
     cutoffs = _load_cutoffs(cutoffs_path)
     record_summary = _build_record_summary(cutoffs)
     h5_plot_data = _build_h5_magnitude_plot_data(record_summary, args.mw_jitter)
-    pair_plot_data = _build_ours_h5_pair_plot_data(record_summary)
+    pair_plot_data = _build_ours_h5_pair_plot_data(cutoffs)
 
     record_summary.to_csv(output_dir / "hito3e1_record_fhc_summary.csv", index=False)
     h5_plot_data.to_csv(dirs["csv"] / f"{FIGURE_BASENAME_H5_MW}.csv", index=False)
     pair_plot_data.to_csv(dirs["csv"] / f"{FIGURE_BASENAME_OURS_H5}.csv", index=False)
 
     h5_paths = _plot_h5_fhc_vs_magnitude(h5_plot_data, dirs, args.mw_jitter)
-    pair_paths = _plot_ours_vs_h5_fhc(pair_plot_data, dirs, total_records=len(record_summary))
+    pair_paths = _plot_ours_vs_h5_fhc(pair_plot_data, dirs, total_components=len(cutoffs))
     manifest = _write_manifest(output_dir, h5_paths, pair_paths, h5_plot_data, pair_plot_data, len(record_summary))
     _write_report(output_dir, cutoffs_path, record_summary, h5_plot_data, pair_plot_data, manifest)
     _write_readme(output_dir, record_summary, pair_plot_data)
@@ -208,21 +208,29 @@ def _build_h5_magnitude_plot_data(record_summary: pd.DataFrame, jitter: float) -
     return plot_data.sort_values("selection_rank").reset_index(drop=True)
 
 
-def _build_ours_h5_pair_plot_data(record_summary: pd.DataFrame) -> pd.DataFrame:
+def _build_ours_h5_pair_plot_data(cutoffs: pd.DataFrame) -> pd.DataFrame:
     columns = [
         "selection_rank",
         "RecordID",
+        "component",
         "EventDate",
         "StationID",
         "Mw",
         "TectonicType",
-        "paired_component_count",
-        "f_hc_h5_median_on_paired_components_hz",
-        "f_hc_ours_median_on_paired_components_hz",
-        "f_hc_ours_over_h5_ratio",
-        "f_hc_ours_minus_h5_hz",
+        "f_hc_h5_hz",
+        "f_hc_ours_hz",
+        "f_hc_ours_source",
+        "own_cutoff_status",
     ]
-    plot_data = record_summary[record_summary["pair_status"] == "OK"][columns].copy()
+    mask = (
+        cutoffs["f_hc_h5_hz"].notna()
+        & cutoffs["f_hc_ours_hz"].notna()
+        & (cutoffs["f_hc_h5_hz"] > 0.0)
+        & (cutoffs["f_hc_ours_hz"] > 0.0)
+    )
+    plot_data = cutoffs.loc[mask, columns].copy()
+    plot_data["f_hc_ours_over_h5_ratio"] = plot_data["f_hc_ours_hz"] / plot_data["f_hc_h5_hz"]
+    plot_data["f_hc_ours_minus_h5_hz"] = plot_data["f_hc_ours_hz"] - plot_data["f_hc_h5_hz"]
     return plot_data.sort_values("selection_rank").reset_index(drop=True)
 
 
@@ -243,19 +251,19 @@ def _plot_h5_fhc_vs_magnitude(plot_data: pd.DataFrame, dirs: dict[str, Path], ji
     ax.set_yscale("log")
     ax.set_xlabel(f"Mw (jitter visual ±{jitter:g}; valor exacto en CSV)")
     ax.set_ylabel("f_hc H5 por registro [Hz], mediana N/E/Z")
-    ax.set_title("f_hc H5 vs magnitud, 100 registros seleccionados")
+    ax.set_title(f"f_hc H5 vs magnitud, {len(plot_data)} registros seleccionados")
     ax.grid(True, which="both", linestyle=":", linewidth=0.6, alpha=0.45)
     ax.legend(frameon=True, fontsize=8)
     fig.tight_layout()
     return _save_figure(fig, dirs, FIGURE_BASENAME_H5_MW)
 
 
-def _plot_ours_vs_h5_fhc(plot_data: pd.DataFrame, dirs: dict[str, Path], *, total_records: int) -> dict[str, Path]:
+def _plot_ours_vs_h5_fhc(plot_data: pd.DataFrame, dirs: dict[str, Path], *, total_components: int) -> dict[str, Path]:
     fig, ax = plt.subplots(figsize=(6.6, 6.1))
     valid_values = pd.concat(
         [
-            plot_data["f_hc_h5_median_on_paired_components_hz"],
-            plot_data["f_hc_ours_median_on_paired_components_hz"],
+            plot_data["f_hc_h5_hz"],
+            plot_data["f_hc_ours_hz"],
         ],
         ignore_index=True,
     )
@@ -269,28 +277,28 @@ def _plot_ours_vs_h5_fhc(plot_data: pd.DataFrame, dirs: dict[str, Path], *, tota
     for tectonic_type, group in plot_data.groupby("TectonicType", sort=True):
         style = TECTONIC_STYLES.get(str(tectonic_type), {"color": "#7f7f7f", "marker": "o"})
         ax.scatter(
-            group["f_hc_h5_median_on_paired_components_hz"],
-            group["f_hc_ours_median_on_paired_components_hz"],
+            group["f_hc_h5_hz"],
+            group["f_hc_ours_hz"],
             s=48,
             alpha=0.84,
             edgecolor="white",
             linewidth=0.45,
-            label=f"{tectonic_type} (n={len(group)})",
+            label=f"{tectonic_type} (componentes n={len(group)})",
             **style,
         )
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlim(axis_min, axis_max)
     ax.set_ylim(axis_min, axis_max)
-    ax.set_xlabel("f_hc H5 [Hz], mediana N/E/Z")
-    ax.set_ylabel("f_hc mío [Hz], mediana N/E/Z")
-    ax.set_title("f_hc mío vs f_hc H5, registros seleccionados")
+    ax.set_xlabel("f_hc H5 [Hz], componente")
+    ax.set_ylabel("f_hc mío [Hz], componente")
+    ax.set_title("f_hc mío vs f_hc H5, componentes seleccionados")
     ax.grid(True, which="both", linestyle=":", linewidth=0.6, alpha=0.45)
     ax.legend(frameon=True, fontsize=8, loc="upper left")
     ax.text(
         0.98,
         0.02,
-        f"n={len(plot_data)} pares graficables\n{total_records - len(plot_data)} sin par graficable",
+        f"n={len(plot_data)} pares componente\n{total_components - len(plot_data)} sin par graficable",
         transform=ax.transAxes,
         fontsize=8,
         va="bottom",
@@ -337,9 +345,11 @@ def _write_manifest(
             "png_path": _relative(pair_paths["png"]),
             "pdf_path": _relative(pair_paths["pdf"]),
             "csv_path": _relative(output_dir / "figures" / "csv" / f"{FIGURE_BASENAME_OURS_H5}.csv"),
-            "records_plotted": len(pair_plot_data),
+            "records_plotted": int(pair_plot_data["RecordID"].nunique()),
             "records_total": total_records,
-            "notes": "Un punto por registro con mediana N/E/Z para H5 y cálculo propio.",
+            "components_plotted": len(pair_plot_data),
+            "components_total": int(total_records * 3),
+            "notes": "Un punto por componente con valores H5 y cálculo propio.",
         },
     ]
     manifest = pd.DataFrame(rows)
@@ -355,7 +365,8 @@ def _write_report(
     pair_plot_data: pd.DataFrame,
     manifest: pd.DataFrame,
 ) -> None:
-    missing_pairs = int((record_summary["pair_status"] != "OK").sum())
+    total_components = int(record_summary["component_count"].sum())
+    missing_component_pairs = total_components - len(pair_plot_data)
     h5_multi = int((record_summary["f_hc_h5_min_hz"] != record_summary["f_hc_h5_max_hz"]).sum())
     own_multi = int((record_summary["f_hc_ours_min_hz"] != record_summary["f_hc_ours_max_hz"]).sum())
     ratio = pair_plot_data["f_hc_ours_over_h5_ratio"].replace([np.inf, -np.inf], np.nan).dropna()
@@ -368,15 +379,16 @@ def _write_report(
         f"- Registros resumidos: {len(record_summary)}.",
         "",
         "## Criterio de agregación",
-        "- Para mantener un punto por registro, `f_hc H5` y `f_hc mío` se resumen como mediana de componentes N/E/Z.",
+        "- H5 vs magnitud mantiene un punto por registro y resume `f_hc H5` como mediana de componentes N/E/Z.",
+        "- Mío vs H5 usa un punto por componente, sin resumir N/E/Z.",
         "- No se filtra por `own_cutoff_status`, porque `f_hc` propio está disponible para todos los componentes como `0.8_nyquist`.",
         "",
         "## Resultados",
         f"- Figura H5 vs magnitud: {len(h5_plot_data)} puntos.",
-        f"- Figura mío vs H5: {len(pair_plot_data)} puntos; {missing_pairs} registros sin par graficable.",
+        f"- Figura mío vs H5: {len(pair_plot_data)} componentes; {missing_component_pairs} componentes sin par graficable.",
         f"- Registros con variación de `f_hc H5` entre componentes: {h5_multi}.",
         f"- Registros con variación de `f_hc mío` entre componentes: {own_multi}.",
-        f"- Mediana de razón `f_hc_mio / f_hc_H5` en pares graficados: {median_ratio:.3g}.",
+        f"- Mediana de razón `f_hc_mio / f_hc_H5` en componentes graficados: {median_ratio:.3g}.",
         "",
         "## Manifest",
         "",
@@ -390,7 +402,7 @@ def _write_readme(output_dir: Path, record_summary: pd.DataFrame, pair_plot_data
     lines = [
         "# Output 23 — Figuras f_hc registros seleccionados",
         "",
-        "Gráficos record-level para los 100 registros seleccionados en `outputs/19_hito_3e_validation_closure/`.",
+        f"Gráficos para los {len(record_summary)} registros seleccionados en `outputs/19_hito_3e_validation_closure/`.",
         "",
         "## Contenido",
         "- `hito3e1_record_fhc_summary.csv`: resumen por registro con mediana/min/max por componentes.",
@@ -401,8 +413,8 @@ def _write_readme(output_dir: Path, record_summary: pd.DataFrame, pair_plot_data
         "",
         "## Notas",
         f"- H5 vs Mw contiene {len(record_summary)} puntos, uno por registro.",
-        f"- Mío vs H5 contiene {len(pair_plot_data)} puntos.",
-        "- El valor record-level es la mediana por componentes; el CSV conserva min/max para auditar dispersión interna.",
+        f"- Mío vs H5 contiene {len(pair_plot_data)} puntos componente a componente.",
+        "- El resumen record-level conserva mediana/min/max para auditar dispersión interna.",
         "",
     ]
     (output_dir / "README.md").write_text("\n".join(lines), encoding="utf-8")

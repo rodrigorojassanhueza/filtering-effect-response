@@ -99,9 +99,15 @@ def process_component_bastias(
     )
     try:
         result.dt = _median_dt(result.time)
-        windows = get_windows_from_h5_metadata(metadata)
+        try:
+            windows = get_windows_from_h5_metadata(metadata)
+        except ValueError as exc:
+            result.status = "FAILED_INVALID_WINDOWS"
+            result.warnings.append(str(exc))
+            return result
         result.windows = windows
-        window_warnings = validate_windows_against_time(windows, result.time)
+        endpoint_tolerance = _endpoint_tolerance(result.dt)
+        window_warnings = validate_windows_against_time(windows, result.time, tolerance=endpoint_tolerance)
         if window_warnings:
             result.status = "FAILED_INVALID_WINDOWS"
             result.warnings.extend(window_warnings)
@@ -127,10 +133,19 @@ def process_component_bastias(
                 if raw_time_sorted.size >= 2:
                     raw_min = float(np.nanmin(raw_time_sorted))
                     raw_max = float(np.nanmax(raw_time_sorted))
-                    if raw_start < raw_min or float(target_raw_time[-1]) > raw_max:
+                    raw_tolerance = _endpoint_tolerance(result.dt)
+                    target_raw_time, trim_warning = _trim_database_target_to_raw_range(
+                        target_raw_time,
+                        raw_min=raw_min,
+                        raw_max=raw_max,
+                        tolerance=raw_tolerance,
+                    )
+                    if trim_warning:
+                        result.warnings.append(trim_warning)
+                    if raw_start < raw_min - raw_tolerance or target_raw_time.size < 2 or float(target_raw_time[-1]) > raw_max + raw_tolerance:
                         result.status = "FAILED_DATABASE_TIME_WINDOW_OUTSIDE_RAW"
                         result.warnings.append(
-                            f"Database-time raw window [{raw_start:g}, {float(target_raw_time[-1]):g}] "
+                            f"Database-time raw window [{raw_start:g}, {float(target_raw_time[-1]) if target_raw_time.size else math.nan:g}] "
                             f"outside raw range [{raw_min:g}, {raw_max:g}]."
                         )
                         return result
@@ -152,6 +167,11 @@ def process_component_bastias(
         else:
             result.mean_removed = 0.0
         result.acc_raw_demeaned = acc_work
+
+        if _is_effectively_zero_signal(acc_work):
+            result.status = "FAILED_ZERO_SIGNAL"
+            result.warnings.append("Acceleration signal is all zero after time alignment and demeaning.")
+            return result
 
         time_noise, acc_noise = slice_signal_by_time(result.time, acc_work, windows["noise"].start, windows["noise"].end)
         time_s, acc_s = slice_signal_by_time(result.time, acc_work, windows["s_wave"].start, windows["s_wave"].end)
@@ -566,6 +586,44 @@ def _median_dt(time: np.ndarray) -> float:
     if not np.isfinite(dt) or dt <= 0:
         raise ValueError("Invalid time step.")
     return dt
+
+
+def _endpoint_tolerance(dt: float) -> float:
+    if not np.isfinite(dt) or dt <= 0:
+        return 1.0e-9
+    return max(float(dt) * (1.0 + 1.0e-9), 1.0e-9)
+
+
+def _trim_database_target_to_raw_range(
+    target_time: np.ndarray,
+    *,
+    raw_min: float,
+    raw_max: float,
+    tolerance: float,
+) -> tuple[np.ndarray, str]:
+    target = np.asarray(target_time, dtype=float)
+    if target.size == 0:
+        return target, ""
+    if target[0] < raw_min - tolerance or target[-1] > raw_max + tolerance:
+        return target, ""
+    if target[0] < raw_min:
+        return target, ""
+    inside = target <= raw_max
+    trimmed = target[inside]
+    if trimmed.size == target.size:
+        return target, ""
+    return (
+        trimmed,
+        "Trimmed database-time target grid to raw range within one-sample endpoint tolerance.",
+    )
+
+
+def _is_effectively_zero_signal(signal: np.ndarray) -> bool:
+    values = np.asarray(signal, dtype=float)
+    finite = values[np.isfinite(values)]
+    if finite.size == 0:
+        return False
+    return bool(np.nanmax(np.abs(finite)) <= 1.0e-15)
 
 
 def compute_fhc_from_sampling_rate(fs: float) -> float:

@@ -43,6 +43,8 @@ def get_windows_from_h5_metadata(metadata: dict[str, Any]) -> dict[str, Processi
 def validate_windows_against_time(
     windows: dict[str, ProcessingWindow],
     time: np.ndarray,
+    *,
+    tolerance: float = 0.0,
 ) -> list[str]:
     """Return warnings for windows outside the record time range."""
     warnings: list[str] = []
@@ -50,8 +52,9 @@ def validate_windows_against_time(
         return ["Time vector is empty."]
     t_min = float(np.nanmin(time))
     t_max = float(np.nanmax(time))
+    tol = max(float(tolerance), 0.0)
     for window in windows.values():
-        if window.start < t_min or window.end > t_max:
+        if window.start < t_min - tol or window.end > t_max + tol:
             warnings.append(
                 f"Window {window.name} [{window.start}, {window.end}] is outside record range [{t_min}, {t_max}]."
             )

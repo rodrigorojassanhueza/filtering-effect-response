@@ -28,3 +28,8 @@ Formato: `hito-X.Y: <verbo> <objeto>`
 ## Nombres de scripts y outputs
 - Scripts operativos y carpetas de output reproducibles deben usar prefijo ordinal de dos dígitos según orden de creación/incorporación.
 - Estándar completo: `docs/agent/NAMING_CONVENTION.md`.
+
+## Flujo top-PGA restringido
+- Para análisis top-PGA de Hito 3E.1/Hito 4A, primero ejecutar o reutilizar `outputs/25_hito_3e1_h5_inconsistency_inventory/h5_cutoff_blocking_cases.csv` y `outputs/19_hito_3e_validation_closure/hito3e_records_excluded_or_requires_review.csv`.
+- La selección debe tomar registros de mayor `PGA_g_max=max(PGA_g_N,PGA_g_E,PGA_g_Z)` solo después de excluir todo `RecordID` listado en cualquiera de esos archivos de restricciones.
+- El runner operativo es `scripts/43_run_hito_3e1_restricted_top_pga_workflow.py`; no usar selecciones top-PGA antiguas que incluyan registros restringidos.

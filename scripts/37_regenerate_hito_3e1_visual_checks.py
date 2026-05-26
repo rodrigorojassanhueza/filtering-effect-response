@@ -6,6 +6,7 @@ import argparse
 from copy import deepcopy
 import math
 from pathlib import Path
+import re
 import time
 from typing import Any
 
@@ -32,14 +33,26 @@ FILTER_ORDERS = (4, 6, 8)
 GRAVITY_SI = 9.80665
 OUTPUT_DIR = "outputs/19_hito_3e_validation_closure"
 CUTOFF_SOURCES = "h5_reported;snr_recomputed_ko_b20_min_0.02;0.8_nyquist"
+RESTRICTION_LIST_DEFAULT = (
+    "outputs/25_hito_3e1_h5_inconsistency_inventory/h5_cutoff_blocking_cases.csv"
+)
+ADDITIONAL_RESTRICTION_LIST_DEFAULT = (
+    "outputs/19_hito_3e_validation_closure/hito3e_records_excluded_or_requires_review.csv"
+)
+SELECTION_SIZE_DEFAULT = 100
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Regenera visual checks Hito 3E.1.")
-    parser.add_argument("--selection", default=f"{OUTPUT_DIR}/hito3e_visual_check_selection.csv")
+    parser.add_argument("--selection", default=None)
     parser.add_argument("--master-index", default="data/index/master_record_index.csv")
     parser.add_argument("--output-dir", default=OUTPUT_DIR)
+    parser.add_argument("--restriction-list", default=RESTRICTION_LIST_DEFAULT)
+    parser.add_argument("--additional-restriction-list", action="append", default=[ADDITIONAL_RESTRICTION_LIST_DEFAULT])
+    parser.add_argument("--selection-size", type=int, default=SELECTION_SIZE_DEFAULT)
     parser.add_argument("--max-records", type=int, default=None)
+    parser.add_argument("--reuse-selection", action="store_true")
+    parser.add_argument("--allow-missing-restrictions", action="store_true")
     parser.add_argument("--no-clean", action="store_true")
     add_config_arguments(parser)
     return parser.parse_args()
@@ -54,10 +67,11 @@ def main() -> None:
     if not args.no_clean:
         _clean_visual_dirs(dirs, out_dir)
 
-    selection = pd.read_csv(_project_path(args.selection))
+    master = pd.read_csv(_project_path(args.master_index), low_memory=False)
+    selection_path = _selection_path(args.selection, out_dir)
+    selection = _load_or_build_selection(args, master, out_dir, selection_path)
     if args.max_records is not None:
         selection = selection.head(args.max_records).copy()
-    master = pd.read_csv(_project_path(args.master_index), low_memory=False)
     records = _merge_selection_with_master(selection, master)
     flatfiles = load_all_flatfiles(config["paths"], config.get("defaults", {}))
     flat_lookup = {str(row.RecordID): row for row in flatfiles["records"].itertuples(index=False)}
@@ -71,7 +85,12 @@ def main() -> None:
         config=config,
         output_dir=out_dir,
         records_processed=len(records),
-        input_paths=[_project_path(args.selection), _project_path(args.master_index)],
+        input_paths=[
+            selection_path,
+            _project_path(args.master_index),
+            _project_path(args.restriction_list),
+            *[_project_path(path) for path in args.additional_restriction_list],
+        ],
     )
     print(f"Done. Regenerated visual checks in: {out_dir / 'figures' / 'visual_check'}")
 
@@ -418,6 +437,7 @@ def _write_reports(out_dir: Path, results: dict[str, pd.DataFrame]) -> None:
     _write_readme(out_dir, summary)
     _update_closure_report(out_dir / "hito3e_closure_report.md", summary, cutoff_counts)
     _update_validation_status(out_dir / "hito3e_validation_status.md", summary)
+    _sync_visual_failures_in_exclusions(out_dir, results["manifest"])
 
 
 def _write_readme(out_dir: Path, summary: dict[str, Any]) -> None:
@@ -431,7 +451,7 @@ def _write_readme(out_dir: Path, summary: dict[str, Any]) -> None:
             "",
             "- Reportes mínimos: `hito3e_closure_report.md`, `hito3e_validation_status.md`, `hito3e_hito4_prerequisites.md`.",
             "- Tablas mínimas: `hito3e_open_issues.csv`, `hito3e_methodological_decisions.csv`.",
-            "- Tablas auxiliares: selección visual top-100, manifest, fallos, cutoffs H5 vs propios, exclusiones/revisión y evidencia.",
+            "- Tablas auxiliares: selección visual top-PGA restringida, manifest, fallos, cutoffs H5 vs propios, exclusiones/revisión y evidencia.",
             (
                 "- Figuras: `figures/visual_check/png|pdf|csv/` con waveforms, FAS y espectros para los "
                 f"{summary.get('selected_records', '')} registros top PGA elegibles; "
@@ -442,7 +462,7 @@ def _write_readme(out_dir: Path, summary: dict[str, Any]) -> None:
             "",
             "## Selección visual",
             "",
-            "Universo: H5 existente, Mw>7, `TectonicType` `Interface` o `Inslab`. Ranking por `PGA_g_max=max(PGA_g_N,PGA_g_E,PGA_g_Z)`. Los nombres de figuras incluyen magnitud, fecha, estación y dirección `dirNEZ`.",
+            "Universo: H5 existente, Mw>7, `TectonicType` `Interface` o `Inslab`, excluyendo registros listados en `outputs/25_hito_3e1_h5_inconsistency_inventory/h5_cutoff_blocking_cases.csv` y `hito3e_records_excluded_or_requires_review.csv`. Ranking por `PGA_g_max=max(PGA_g_N,PGA_g_E,PGA_g_Z)`. Los nombres de figuras incluyen magnitud, fecha, estación y dirección `dirNEZ`.",
             "",
         ]
     )
@@ -457,10 +477,41 @@ def _update_closure_report(path: Path, summary: dict[str, Any], cutoff_counts: d
     index = 0
     while index < len(lines):
         line = lines[index]
-        if line.startswith("- Resultado:"):
+        if line.startswith("- **Visual checks Hito 3E.1**:"):
             out.append(
-                f"- Resultado: {summary.get('visual_ok', '')} OK, {summary.get('visual_failed_all_components', '')} `FAILED_ALL_COMPONENTS` (`chRID000217`)."
+                "- **Visual checks Hito 3E.1**: selección top-PGA restringida para "
+                "`Interface`/`Inslab`, Mw>7, H5 existente, excluyendo registros en "
+                "`h5_cutoff_blocking_cases.csv` y `hito3e_records_excluded_or_requires_review.csv`; "
+                f"{summary.get('visual_ok', '')}/{summary.get('selected_records', '')} registros graficados en N/E/Z."
             )
+            index += 1
+            continue
+        if line.startswith("| Hito 3E.1 visual checks top PGA |"):
+            out.append(
+                "| Hito 3E.1 visual checks top PGA | VALIDADO_CON_LIMITACIONES | "
+                f"{summary.get('selected_records', '')} seleccionados tras exclusión de restricciones registradas; "
+                f"{summary.get('visual_ok', '')} OK; {summary.get('visual_failed_all_components', '')} FAILED_ALL_COMPONENTS; "
+                "curvas orden 4/6/8; f_lc/f_hc H5 y propios anotados; "
+                f"{summary.get('cutoff_components_ok', '')}/{summary.get('cutoff_components_total', '')} cutoffs propios OK. |"
+            )
+            index += 1
+            continue
+        if line.startswith("### Visual checks top-100 Hito 3E.1"):
+            out.append("### Visual checks top-PGA restringidos Hito 3E.1")
+            index += 1
+            continue
+        if line.startswith("- Selección:"):
+            out.append(
+                f"- Selección: {summary.get('selected_records', '')} registros elegibles de mayor PGA tras excluir restricciones registradas."
+            )
+            index += 1
+            continue
+        if line.startswith("- Resultado:"):
+            failed = int(_safe_float(summary.get("visual_failed_all_components", 0)))
+            if failed:
+                out.append(f"- Resultado: {summary.get('visual_ok', '')} OK, {failed} `FAILED_ALL_COMPONENTS`.")
+            else:
+                out.append(f"- Resultado: {summary.get('visual_ok', '')} OK, 0 `FAILED_ALL_COMPONENTS`.")
             index += 1
             continue
         if line.startswith("Estado de cutoffs propios:"):
@@ -486,7 +537,18 @@ def _update_validation_status(path: Path, summary: dict[str, Any]) -> None:
     if not path.exists():
         return
     text = path.read_text(encoding="utf-8")
-    text = text.replace("99/100", f"{summary.get('visual_ok', '')}/{summary.get('selected_records', '')}")
+    visual_line = (
+        "- Visual checks top-PGA por PGA Mw>7 `Interface`/`Inslab`, excluyendo restricciones registradas: "
+        f"{summary.get('visual_ok', '')}/{summary.get('selected_records', '')} OK, "
+        "con curvas orden 4/6/8 y marcadores `f_lc/f_hc` H5 versus propios; "
+        f"{summary.get('cutoff_components_ok', '')}/{summary.get('cutoff_components_total', '')} cutoffs propios OK."
+    )
+    text = re.sub(
+        r"- Visual checks top-(?:100|PGA) por PGA Mw>7 `Interface`/`Inslab`(?:, excluyendo restricciones (?:H5 críticas|registradas))?: .+",
+        visual_line,
+        text,
+    )
+    text = text.replace("- `chRID000217`, que falla en N/E/Z.\n", "")
     path.write_text(text, encoding="utf-8")
 
 
@@ -518,6 +580,269 @@ def _summary_rows(
         {"metric": "visual_csv_files", "value": len(list(dirs["visual_csv"].glob("*.csv")))},
         {"metric": "elapsed_s", "value": round(time.monotonic() - elapsed_start, 3)},
     ]
+
+
+def _load_or_build_selection(
+    args: argparse.Namespace,
+    master: pd.DataFrame,
+    out_dir: Path,
+    selection_path: Path,
+) -> pd.DataFrame:
+    if args.reuse_selection:
+        return pd.read_csv(selection_path)
+
+    restriction_path = _project_path(args.restriction_list)
+    additional_paths = [_project_path(path) for path in args.additional_restriction_list]
+    restricted_records = _load_all_restricted_records(
+        [restriction_path, *additional_paths],
+        allow_missing=args.allow_missing_restrictions,
+    )
+    selection, restricted_exclusions = _build_top_pga_selection(
+        master,
+        restricted_records,
+        selection_size=args.selection_size,
+        restriction_paths=[restriction_path, *additional_paths],
+    )
+    selection_path.parent.mkdir(parents=True, exist_ok=True)
+    selection.to_csv(selection_path, index=False)
+    restricted_exclusions.to_csv(out_dir / "hito3e_visual_check_restricted_exclusions.csv", index=False)
+    _update_records_excluded_or_requires_review(out_dir, restricted_records)
+    print(
+        "Selection rebuilt: "
+        f"{len(selection)} top-PGA records, "
+        f"{len(restricted_exclusions)} restricted eligible records excluded."
+    )
+    return selection
+
+
+def _build_top_pga_selection(
+    master: pd.DataFrame,
+    restricted_records: pd.DataFrame,
+    *,
+    selection_size: int,
+    restriction_paths: list[Path],
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    required = ["RecordID", "h5_path", "Mw", "TectonicType", "PGA_g_N", "PGA_g_E", "PGA_g_Z"]
+    missing = [column for column in required if column not in master.columns]
+    if missing:
+        raise ValueError(f"master index missing required columns for top-PGA selection: {missing}")
+
+    table = master.copy()
+    if "EventDate" not in table.columns:
+        event_dates = pd.to_datetime(table["EventID"].astype(str).str.slice(0, 8), format="%Y%m%d", errors="coerce")
+        table["EventDate"] = event_dates.dt.strftime("%Y-%m-%d").fillna("")
+    for column in ["Mw", "PGA_g_N", "PGA_g_E", "PGA_g_Z"]:
+        table[column] = pd.to_numeric(table[column], errors="coerce")
+    table["_h5_exists"] = table["h5_path"].astype(str).map(lambda value: Path(value).exists())
+    table["PGA_g_max"] = table[["PGA_g_N", "PGA_g_E", "PGA_g_Z"]].max(axis=1, skipna=True)
+    table["PGA_max_direction"] = table[["PGA_g_N", "PGA_g_E", "PGA_g_Z"]].idxmax(axis=1).str.removeprefix("PGA_g_")
+    universe = table[
+        table["_h5_exists"]
+        & table["Mw"].gt(7.0)
+        & table["TectonicType"].astype(str).isin(["Interface", "Inslab"])
+        & table["PGA_g_max"].notna()
+    ].copy()
+    universe = universe.sort_values(["PGA_g_max", "RecordID"], ascending=[False, True]).reset_index(drop=True)
+    universe["pre_exclusion_rank"] = np.arange(1, len(universe) + 1)
+
+    restriction_map = _restriction_map(restricted_records)
+    restricted_ids = set(restriction_map)
+    restricted_exclusions = universe[universe["RecordID"].astype(str).isin(restricted_ids)].copy()
+    if not restricted_exclusions.empty:
+        restricted_exclusions["restriction_source"] = ";".join(str(path) for path in restriction_paths)
+        restricted_exclusions["restricted_components"] = restricted_exclusions["RecordID"].astype(str).map(
+            lambda record_id: restriction_map[record_id]["components"]
+        )
+        restricted_exclusions["restriction_reason"] = restricted_exclusions["RecordID"].astype(str).map(
+            lambda record_id: restriction_map[record_id]["reasons"]
+        )
+
+    eligible = universe[~universe["RecordID"].astype(str).isin(restricted_ids)].copy()
+    selected = eligible.head(selection_size).copy().reset_index(drop=True)
+    selected["selection_rank"] = np.arange(1, len(selected) + 1)
+    selected["selection_universe"] = (
+        "has_h5_true_and_exists;Mw_gt_7;TectonicType_Interface_or_Inslab;"
+        "exclude_restricted_records;top_pga_by_max_PGA_g_NEZ"
+    )
+    selected["restriction_source"] = ";".join(str(path) for path in restriction_paths)
+    selected["restricted_records_excluded_from_universe"] = int(len(restricted_exclusions))
+    selected["selection_size_requested"] = int(selection_size)
+
+    selection_columns = [
+        "selection_rank",
+        "pre_exclusion_rank",
+        "RecordID",
+        "EventID",
+        "EventDate",
+        "StationID",
+        "TectonicType",
+        "Mw",
+        "PGA_g_max",
+        "PGA_max_direction",
+        "PGA_g_N",
+        "PGA_g_E",
+        "PGA_g_Z",
+        "h5_path",
+        "selection_universe",
+        "restriction_source",
+        "restricted_records_excluded_from_universe",
+        "selection_size_requested",
+    ]
+    exclusion_columns = [
+        "pre_exclusion_rank",
+        "RecordID",
+        "EventID",
+        "EventDate",
+        "StationID",
+        "TectonicType",
+        "Mw",
+        "PGA_g_max",
+        "PGA_max_direction",
+        "PGA_g_N",
+        "PGA_g_E",
+        "PGA_g_Z",
+        "h5_path",
+        "restriction_source",
+        "restricted_components",
+        "restriction_reason",
+    ]
+    return selected[selection_columns], restricted_exclusions[exclusion_columns] if not restricted_exclusions.empty else pd.DataFrame(columns=exclusion_columns)
+
+
+def _load_all_restricted_records(paths: list[Path], *, allow_missing: bool) -> pd.DataFrame:
+    frames = [_load_restricted_records(path, allow_missing=allow_missing) for path in paths]
+    frames = [frame for frame in frames if not frame.empty]
+    if not frames:
+        return pd.DataFrame(columns=["RecordID", "component", "que_falta_o_falla", "restriction_file"])
+    return pd.concat(frames, ignore_index=True).drop_duplicates()
+
+
+def _load_restricted_records(path: Path, *, allow_missing: bool) -> pd.DataFrame:
+    if not path.exists():
+        if allow_missing:
+            return pd.DataFrame(columns=["RecordID", "component", "que_falta_o_falla", "restriction_file"])
+        raise FileNotFoundError(
+            f"Restriction list not found: {path}. Run scripts/42_audit_h5_inconsistency_inventory.py first "
+            "or pass --allow-missing-restrictions explicitly."
+        )
+    restrictions = pd.read_csv(path, low_memory=False)
+    if "RecordID" not in restrictions.columns:
+        raise ValueError(f"Restriction list must contain RecordID: {path}")
+    restrictions = restrictions.copy()
+    restrictions["restriction_file"] = str(path)
+    return restrictions
+
+
+def _restriction_map(restricted_records: pd.DataFrame) -> dict[str, dict[str, str]]:
+    if restricted_records.empty:
+        return {}
+    records: dict[str, dict[str, str]] = {}
+    for record_id, group in restricted_records.groupby("RecordID", dropna=False):
+        components = ";".join(_components_from_group(group)) or "record"
+        reason_column = _restriction_reason_column(group)
+        reasons = "; ".join(_unique_text(group.get(reason_column, pd.Series(dtype=str)).astype(str)))
+        if "restriction_file" in group.columns:
+            sources = "; ".join(_unique_text(group["restriction_file"].astype(str)))
+            reasons = f"{reasons}; fuentes={sources}" if reasons else f"fuentes={sources}"
+        records[str(record_id)] = {"components": components, "reasons": reasons}
+    return records
+
+
+def _components_from_group(group: pd.DataFrame) -> list[str]:
+    values: list[str] = []
+    for value in group.get("component", pd.Series(dtype=str)).astype(str):
+        for part in value.split(";"):
+            text = part.strip()
+            if text and text.lower() != "nan":
+                values.append(text)
+    ordered = [component for component in COMPONENTS if component in set(values)]
+    extras = sorted(value for value in set(values) if value not in set(COMPONENTS))
+    return ordered + extras
+
+
+def _restriction_reason_column(group: pd.DataFrame) -> str:
+    for column in ["que_falta_o_falla", "evidence", "missing_or_invalid_items", "category", "status"]:
+        if column in group.columns:
+            return column
+    return "RecordID"
+
+
+def _update_records_excluded_or_requires_review(out_dir: Path, restricted_records: pd.DataFrame) -> None:
+    if restricted_records.empty:
+        return
+    path = out_dir / "hito3e_records_excluded_or_requires_review.csv"
+    columns = ["source", "RecordID", "component", "status", "category", "evidence", "action_for_hito4a"]
+    existing = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=columns)
+    if "source" in existing.columns:
+        existing = existing[existing["source"].astype(str).ne("h5_cutoff_blocking_cases")].copy()
+
+    rows: list[dict[str, Any]] = []
+    for record_id, group in restricted_records.groupby("RecordID", dropna=False):
+        components = ";".join(sorted(group.get("component", pd.Series(dtype=str)).astype(str).unique()))
+        reason_column = "que_falta_o_falla" if "que_falta_o_falla" in group.columns else "missing_or_invalid_items"
+        evidence = "; ".join(_unique_text(group.get(reason_column, pd.Series(dtype=str)).astype(str)))
+        rows.append(
+            {
+                "source": "h5_cutoff_blocking_cases",
+                "RecordID": record_id,
+                "component": components,
+                "status": "excluded",
+                "category": "h5_restricted_cutoff_blocker",
+                "evidence": evidence,
+                "action_for_hito4a": "exclude_from_top_pga_workflow_until_data_or_policy_fix",
+            }
+        )
+    updated = pd.concat([existing[columns], pd.DataFrame(rows, columns=columns)], ignore_index=True)
+    updated.to_csv(path, index=False)
+
+
+def _sync_visual_failures_in_exclusions(out_dir: Path, manifest: pd.DataFrame) -> None:
+    path = out_dir / "hito3e_records_excluded_or_requires_review.csv"
+    columns = ["source", "RecordID", "component", "status", "category", "evidence", "action_for_hito4a"]
+    existing = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=columns)
+    if "source" in existing.columns:
+        existing = existing[existing["source"].astype(str).ne("hito3e1_visual_check_top_pga")].copy()
+        existing = existing[existing["source"].astype(str).ne("hito3e1_visual_check_top100")].copy()
+
+    rows: list[dict[str, Any]] = []
+    if not manifest.empty and "visual_status" in manifest.columns:
+        failed = manifest[manifest["visual_status"].astype(str).ne("OK")]
+        for row in failed.itertuples(index=False):
+            components = []
+            for component in COMPONENTS:
+                status = str(getattr(row, f"{component}_status", ""))
+                if status != "APPLIED_ORDERS_4_6_8":
+                    components.append(component)
+            rows.append(
+                {
+                    "source": "hito3e1_visual_check_top_pga",
+                    "RecordID": getattr(row, "RecordID"),
+                    "component": ";".join(components) if components else "N;E;Z",
+                    "status": getattr(row, "visual_status"),
+                    "category": "visual_check_failure",
+                    "evidence": f"components_plotted={getattr(row, 'components_plotted', '')}; rank={getattr(row, 'selection_rank', '')}",
+                    "action_for_hito4a": "exclude_or_fix_before_use",
+                }
+            )
+    updated = pd.concat([existing[columns], pd.DataFrame(rows, columns=columns)], ignore_index=True)
+    updated.to_csv(path, index=False)
+
+
+def _unique_text(values: Any) -> list[str]:
+    seen: set[str] = set()
+    unique: list[str] = []
+    for value in values:
+        text = str(value)
+        if text and text.lower() != "nan" and text not in seen:
+            seen.add(text)
+            unique.append(text)
+    return unique
+
+
+def _selection_path(value: str | None, out_dir: Path) -> Path:
+    if value is None:
+        return out_dir / "hito3e_visual_check_selection.csv"
+    return _project_path(value)
 
 
 def _merge_selection_with_master(selection: pd.DataFrame, master: pd.DataFrame) -> list[dict[str, Any]]:

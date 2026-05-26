@@ -26,7 +26,52 @@ def test_process_component_missing_window_fails_without_exception() -> None:
     acc = np.sin(2 * np.pi * 2.0 * time)
     metadata = {"NoiseStart": 0.0}
     result = process_component_bastias(time, acc, "N", metadata, _config(threshold=1.2))
-    assert result.status.startswith("FAILED")
+    assert result.status == "FAILED_INVALID_WINDOWS"
+
+
+def test_process_component_zero_window_metadata_is_invalid_windows() -> None:
+    dt = 0.01
+    time = np.arange(0.0, 10.0, dt)
+    acc = np.sin(2 * np.pi * 2.0 * time)
+    metadata = {
+        "NoiseStart": 0.0,
+        "tP_rec": 0.0,
+        "tS_rec": 0.0,
+        "S_end": 0.0,
+        "CodaStart": 0.0,
+        "CodaEnd": 0.0,
+    }
+    result = process_component_bastias(time, acc, "N", metadata, _config(threshold=1.2))
+    assert result.status == "FAILED_INVALID_WINDOWS"
+    assert any("non-positive duration" in warning for warning in result.warnings)
+
+
+def test_process_component_zero_signal_fails_explicitly() -> None:
+    dt = 0.01
+    time = np.arange(0.0, 10.0, dt)
+    acc = np.zeros_like(time)
+    result = process_component_bastias(time, acc, "N", _metadata(), _config(threshold=1.2))
+    assert result.status == "FAILED_ZERO_SIGNAL"
+    assert any("all zero" in warning for warning in result.warnings)
+
+
+def test_database_time_common_trims_one_dt_endpoint_overshoot() -> None:
+    dt = 0.01
+    time = np.arange(0.0, 10.0, dt)
+    acc = np.zeros_like(time)
+    acc += 0.01 * np.sin(2 * np.pi * 1.0 * time)
+    s_mask = (time >= 4.0) & (time <= 8.0)
+    acc[s_mask] += 2.0 * np.sin(2 * np.pi * 2.0 * time[s_mask])
+    metadata = _metadata()
+    metadata["database_processed_time"] = np.arange(0.0, 10.01, dt)
+    config = _config(threshold=1.2)
+    config["database_time_common"] = {"enabled": True, "lag_correction": {"enabled": False}}
+
+    result = process_component_bastias(time, acc, "N", metadata, config)
+
+    assert result.status == "OK"
+    assert np.isclose(result.raw_window_end_time, time[-1])
+    assert any("endpoint tolerance" in warning for warning in result.warnings)
 
 
 def test_database_time_common_applies_lag_corrected_raw_start() -> None:

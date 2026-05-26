@@ -42,6 +42,24 @@ def test_windows_outside_time_range_reports_warning() -> None:
     assert any("outside record range" in warning for warning in warnings)
 
 
+def test_windows_one_dt_past_time_range_allowed_with_tolerance() -> None:
+    metadata = {
+        "NoiseStart": 0.0,
+        "tP_rec": 2.0,
+        "tS_rec": 5.0,
+        "S_end": 10.0,
+        "CodaStart": 10.0,
+        "CodaEnd": 12.0,
+    }
+    time = np.arange(0.0, 12.0, 0.1)
+    warnings = validate_windows_against_time(
+        get_windows_from_h5_metadata(metadata),
+        time,
+        tolerance=0.1,
+    )
+    assert not warnings
+
+
 def test_slice_signal_by_time() -> None:
     time = np.arange(0.0, 10.0, 1.0)
     signal = time**2

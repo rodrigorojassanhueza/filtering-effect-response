@@ -306,3 +306,70 @@
 **Bloqueos encontrados**: Ninguno; `f_hc` H5 y propio están disponibles para los 300 componentes de los 100 registros.
 **Próximo paso recomendado**: Si se desea comparar densidad de puntos superpuestos, generar una variante con etiquetas de conteo por par discreto (`f_hc_H5`, `f_hc_mio`) sin alterar los valores exactos del CSV fuente.
 **Commit**: hito-3e: graficar fhc seleccionados
+
+## 2026-05-25 — Hito 3E.1 — Gráfico FHC componente a componente
+**Objetivo**: Actualizar el gráfico `f_hc` propio vs `f_hc` H5 de `outputs/23_hito_3e1_fhc_selected_record_figures/` para que use un punto por componente N/E/Z, no mediana por registro.
+**Archivos creados**: Ninguno.
+**Archivos modificados**: `scripts/40_plot_fhc_selected_records.py`, `outputs/23_hito_3e1_fhc_selected_record_figures/`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `python -m compileall scripts\40_plot_fhc_selected_records.py` exitoso. `python scripts\40_plot_fhc_selected_records.py` exitoso. `python -m pytest tests/ -q`: 195 passed, 1 skipped.
+**Outputs generados**: `fig_fhc_ours_vs_h5_selected_records` regenerado en PNG/PDF/CSV con 300 pares componente a componente (100 N, 100 E, 100 Z) y 0 componentes sin par graficable; `hito3e1_fhc_figures_report.md`, `README.md`, manifest y metadata de corrida actualizados. `fig_fhc_h5_vs_mw_selected_records` conserva el resumen record-level por mediana N/E/Z.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Si se quiere ver la multiplicidad de puntos superpuestos, agregar una variante con jitter mínimo por componente o etiquetas de conteo por par discreto.
+**Commit**: hito-3e: actualizar grafico fhc componente
+
+## 2026-05-25 — Hito 3E.1 — Gráfico FLC componente a componente
+**Objetivo**: Actualizar el gráfico `f_lc` propio vs `f_lc` H5 de `outputs/22_hito_3e1_flc_selected_record_figures/` para que use un punto por componente N/E/Z con `own_cutoff_status=OK`, no mediana por registro.
+**Archivos creados**: Ninguno.
+**Archivos modificados**: `scripts/39_plot_flc_selected_records.py`, `outputs/22_hito_3e1_flc_selected_record_figures/`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `python -m compileall scripts\39_plot_flc_selected_records.py` exitoso. `python scripts\39_plot_flc_selected_records.py` exitoso. `python -m pytest tests/ -q`: 195 passed, 1 skipped.
+**Outputs generados**: `fig_flc_ours_vs_h5_selected_records` regenerado en PNG/PDF/CSV con 243 componentes OK (81 E, 82 N, 80 Z) y 57 componentes sin par graficable; 82 registros tienen al menos un componente propio OK y 18 no tienen ninguno. `fig_flc_h5_vs_mw_selected_records` conserva el resumen record-level por mediana N/E/Z.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Si se quiere ver mejor la densidad en columnas discretas de `f_lc_H5`, agregar jitter visual mínimo por componente manteniendo el CSV sin alterar.
+**Commit**: hito-3e: actualizar grafico flc componente
+
+## 2026-05-25 — Hito 3E.1 — Depuración de cutoffs sin par
+**Objetivo**: Corregir los casos que dejaban componentes sin par graficable por rechazos de borde de 1 muestra, ventanas H5 inválidas no clasificadas y señales crudas todo-cero.
+**Archivos creados**: Ninguno.
+**Archivos modificados**: `src/efecto_filtrado/processing/windows.py`, `src/efecto_filtrado/processing/process_bastias_single.py`, `src/efecto_filtrado/replication/database_replication_comparison.py`, `scripts/37_regenerate_hito_3e1_visual_checks.py`, `tests/test_processing_windows.py`, `tests/test_process_bastias_single.py`, `tests/test_database_replication_comparison.py`, `outputs/19_hito_3e_validation_closure/`, `outputs/22_hito_3e1_flc_selected_record_figures/`, `outputs/23_hito_3e1_fhc_selected_record_figures/`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `python -m compileall src scripts tests` exitoso. `python -m pytest tests/ -q`: 200 passed, 1 skipped.
+**Outputs generados**: `hito3e_visual_check_cutoffs.csv` queda con 252/300 componentes OK, 45 `FAILED_INVALID_WINDOWS` por ventanas H5 no positivas y 3 `FAILED_ZERO_SIGNAL`; visual checks top-100 quedan 100/100 OK con 300 PNG, 300 PDF y 300 CSV. `fig_flc_ours_vs_h5_selected_records` queda con 252 componentes OK graficables; `fig_fhc_ours_vs_h5_selected_records` conserva 300 componentes.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`; se mantiene que no se inventa `f_lc` cuando las ventanas H5 son no positivas o la señal cruda es todo-cero.
+**Bloqueos encontrados**: Persisten 48 componentes sin `f_lc` propio computable por limitación de datos, no por error de borde.
+**Próximo paso recomendado**: Si se requiere recuperar esos 48 componentes, definir explícitamente una fuente alternativa de ventanas o política de exclusión; no hacerlo como fallback silencioso.
+**Commit**: hito-3e: depurar cutoffs sin par
+
+## 2026-05-25 — Hito 3E.1 — Diagnóstico visual de componentes con error
+**Objetivo**: Graficar FAS, aceleración, velocidad integrada y desplazamiento integrado para tres componentes representativos que siguen con `own_cutoff_status != OK`.
+**Archivos creados**: `scripts/41_plot_error_component_diagnostics.py`, `outputs/24_hito_3e1_error_component_diagnostics/`.
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `python -m compileall scripts\41_plot_error_component_diagnostics.py` exitoso. `python scripts\41_plot_error_component_diagnostics.py` exitoso. `python -m pytest tests/ -q`: 200 passed, 1 skipped.
+**Outputs generados**: Tres figuras PNG/PDF y CSV fuente para `chRID000022:E` (`FAILED_INVALID_WINDOWS`), `chRID000020:Z` (`FAILED_ZERO_SIGNAL`) y `chRID000015:E` (`FAILED_ZERO_SIGNAL`), más manifest, README, configuración efectiva y metadata de corrida.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`.
+**Bloqueos encontrados**: `Processed_data/*_vel` y `Processed_data/*_dis` son placeholders de una muestra en estos H5; las curvas de velocidad y desplazamiento del output 24 se integran desde aceleración para inspección cualitativa.
+**Próximo paso recomendado**: Si se quiere inspección exhaustiva, ejecutar `scripts/41_plot_error_component_diagnostics.py --case RecordID:COMP` para otros componentes fallidos.
+**Commit**: hito-3e: graficar errores cutoffs
+
+## 2026-05-25 — Hito 3E.1 — Inventario global de inconsistencias H5
+**Objetivo**: Identificar en todos los H5 disponibles de la base qué registros/componentes presentan inconsistencias de ventanas o señales, y generar listados explícitos de qué falta o falla.
+**Archivos creados**: `scripts/42_audit_h5_inconsistency_inventory.py`, `outputs/25_hito_3e1_h5_inconsistency_inventory/`.
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\42_audit_h5_inconsistency_inventory.py` exitoso; `python scripts\42_audit_h5_inconsistency_inventory.py` exitoso; `python -m pytest tests/ -q`: 200 passed, 1 skipped.
+**Outputs generados**: Inventario de 500 H5 y 1500 componentes con `h5_component_inconsistency_inventory.csv`, `h5_inconsistency_issues_long.csv`, `h5_record_inconsistency_summary.csv`, `h5_inconsistency_status_summary.csv`, `h5_cases_missing_items_by_component.csv`, `h5_critical_cases_missing_items.csv`, `h5_cutoff_blocking_cases.csv`, `h5_records_missing_items_summary.csv`, README, configuración efectiva y metadata de corrida. Hay 97 componentes críticos en 35 registros: 93 componentes con ventanas H5 de duración no positiva y 4 componentes con aceleración raw todo-cero. Además, 699 componentes tienen velocidad/desplazamiento procesado H5 como placeholder o serie demasiado corta.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`; el inventario no define fallbacks ni corrige datos H5.
+**Bloqueos encontrados**: Las inconsistencias críticas son limitaciones de datos fuente o metadata H5, no errores adicionales de código detectados en esta corrida.
+**Próximo paso recomendado**: Usar `h5_cutoff_blocking_cases.csv` para excluir o tratar explícitamente los componentes que bloquean FAS/SNR/cutoffs, y `h5_cases_missing_items_by_component.csv` para revisar warnings de velocidad/desplazamiento H5.
+**Commit**: hito-3e: inventariar inconsistencias h5
+
+## 2026-05-25 — Hito 3E.1 — Flujo top-PGA restringido
+**Objetivo**: Regenerar el flujo de análisis Hito 3E.1 usando registros de mayor PGA, pero excluyendo todo `RecordID` listado con restricciones antes de seleccionar.
+**Archivos creados**: `scripts/43_run_hito_3e1_restricted_top_pga_workflow.py`, `outputs/26_hito_3e1_restricted_top_pga_workflow/`.
+**Archivos modificados**: `AGENTS.md`, `docs/agent/ARCHITECTURE.md`, `docs/agent/DECISIONS.md`, `docs/agent/HITOS.md`, `docs/agent/validation_protocol.md`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `scripts/37_regenerate_hito_3e1_visual_checks.py`, `scripts/39_plot_flc_selected_records.py`, `scripts/40_plot_fhc_selected_records.py`, `scripts/41_plot_error_component_diagnostics.py`, `outputs/19_hito_3e_validation_closure/`, `outputs/21_flc_fhc_h5_compatibility_search/`, `outputs/22_hito_3e1_flc_selected_record_figures/`, `outputs/23_hito_3e1_fhc_selected_record_figures/`, `outputs/24_hito_3e1_error_component_diagnostics/`, `outputs/26_hito_3e1_restricted_top_pga_workflow/`.
+**Tests**: `python -m compileall scripts\37_regenerate_hito_3e1_visual_checks.py scripts\39_plot_flc_selected_records.py scripts\40_plot_fhc_selected_records.py scripts\41_plot_error_component_diagnostics.py scripts\43_run_hito_3e1_restricted_top_pga_workflow.py` exitoso en pasos parciales; `python -m pytest tests/ -q`: 200 passed, 1 skipped.
+**Outputs generados**: El flujo top-PGA restringido queda con universo de 114 registros Mw>7 `Interface`/`Inslab` con H5; 35 `RecordID` excluidos por aparecer en `h5_cutoff_blocking_cases.csv` o `hito3e_records_excluded_or_requires_review.csv`; selección final de 79 registros y 237 componentes. `outputs/19` queda con 79/79 visual checks OK y 237/237 cutoffs propios OK. `outputs/21`, `outputs/22`, `outputs/23` fueron regenerados sobre 237 componentes. `outputs/24` queda con manifest vacío porque no hay componentes con `own_cutoff_status != OK`. `outputs/26` resume el runner y conteos finales.
+**Decisiones registradas**: DEC-009 (`restricted_top_pga_selection`) en `docs/agent/DECISIONS.md`.
+**Bloqueos encontrados**: No hay suficientes registros elegibles para completar 100 después de aplicar todas las restricciones registradas; la regla activa conserva 79 registros en vez de rellenar con casos restringidos.
+**Próximo paso recomendado**: Usar `outputs/19_hito_3e_validation_closure/hito3e_visual_check_selection.csv` como selección top-PGA válida para Hito 4A, y no reutilizar selecciones antiguas de 100 registros que incluyan restringidos.
+**Commit**: hito-3e: restringir flujo top pga
+

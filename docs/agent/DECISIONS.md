@@ -62,3 +62,12 @@
 - Consecuencia: La ruta `database_validation_h5` conserva fuentes H5 para validación contra base; la ruta `methodological_replication_2026` queda separada y no debe usar filtros H5 reportados, pero en esta iteración también usa arribos H5 como fuente operativa. Los resultados siguen etiquetados como validación parcial contra H5, no réplica exacta Bastías 2026/BM16.
 - Estado: Activa
 - No confundir con: Cálculo externo de arribos, cambio de filtros H5, RotD o cierre documental completo de la norma 2026.
+
+## DEC-009 — restricted_top_pga_selection
+- Fecha: 2026-05-25
+- Hito: 3E.1
+- Decisión: Todo flujo top-PGA de Hito 3E.1/Hito 4A debe excluir a nivel de `RecordID` los registros presentes en `outputs/25_hito_3e1_h5_inconsistency_inventory/h5_cutoff_blocking_cases.csv` o `outputs/19_hito_3e_validation_closure/hito3e_records_excluded_or_requires_review.csv` antes de rankear por `PGA_g_max=max(PGA_g_N,PGA_g_E,PGA_g_Z)`.
+- Motivo: Esos registros tienen restricciones críticas, exclusiones previas o revisión requerida; incluirlos en una selección por mayor PGA mezcla intensidad alta con casos no procesables o no aprobados para consumo.
+- Consecuencia: La selección top-PGA restringida puede contener menos de 100 registros si el universo elegible restante no alcanza 100. En la corrida actual quedan 79 registros tras excluir 35 restringidos del universo Mw>7 `Interface`/`Inslab` con H5.
+- Estado: Activa
+- No confundir con: Fallbacks para recuperar datos, edición de H5 originales o exclusión de warnings no críticos de velocidad/desplazamiento processed.

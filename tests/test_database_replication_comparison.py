@@ -186,6 +186,37 @@ def test_database_time_common_reprocessing_uses_database_time_vector() -> None:
     assert alignment["extends_beyond_coda_end_seconds"] == 3.0
 
 
+def test_database_time_common_trims_one_sample_endpoint_overshoot() -> None:
+    dt = 0.01
+    time_raw = np.arange(0.0, 10.0, dt)
+    time_database = np.arange(0.0, 10.01, dt)
+    context = {
+        "RecordID": "chRIDTEST",
+        "component": "Z",
+        "raw_time": time_raw,
+        "raw_acc": np.sin(2.0 * np.pi * 0.5 * time_raw),
+        "processed_refs": {
+            "acc": {"time": time_database, "values": np.sin(2.0 * np.pi * 0.5 * time_database)},
+        },
+        "summary": {
+            "NoiseStart": 0.0,
+            "CodaEnd": time_raw[-1],
+            "f_lc_database_reported": 0.05,
+            "f_hc_database_reported": 10.0,
+        },
+        "metadata": {},
+        "reprocessed": {},
+    }
+    updated = attach_database_time_common_reprocessing([context], _minimal_processing_config())[0]
+    candidate = updated["reprocessed"][DATABASE_TIME_COMMON]
+    alignment = updated["database_time_alignment"]
+
+    assert alignment["status"] == "OK"
+    assert candidate["time"].size == time_database.size - 1
+    assert np.isclose(alignment["raw_window_end_time"], time_raw[-1])
+    assert "endpoint overshoot" in alignment["notes"]
+
+
 def _sample_inputs(
     *,
     include_dis: bool,

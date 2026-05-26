@@ -27,5 +27,6 @@ Los scripts y archivos en `scripts/19_*`, `scripts/20_*`, `patch_*.py`, `test_nj
 ## Dependencias entre capas
 
 - **`damiani_sensitivity`** consume productos de `core/database` y `replication`, pero **no los modifica**.
-- La entrada inicial de Hito 4A debe usar las tablas de cierre en `outputs/19_hito_3e_validation_closure/`, especialmente `hito3e_records_excluded_or_requires_review.csv` y `hito3e_methodological_decisions.csv`.
+- La entrada inicial de Hito 4A debe usar las tablas de cierre en `outputs/19_hito_3e_validation_closure/`, especialmente `hito3e_records_excluded_or_requires_review.csv`, `hito3e_visual_check_selection.csv`, `hito3e_visual_check_restricted_exclusions.csv` y `hito3e_methodological_decisions.csv`.
+- Cualquier selección top-PGA consumida por `damiani_sensitivity` debe excluir primero los `RecordID` de `outputs/25_hito_3e1_h5_inconsistency_inventory/h5_cutoff_blocking_cases.csv` y `outputs/19_hito_3e_validation_closure/hito3e_records_excluded_or_requires_review.csv` según DEC-009.
 - La capa Damiani puede iniciar con estado `READY_WITH_CONDITIONS`: aceleración, PGA, CAV, Tm y PSa hasta ~3 s son entradas defendibles; PGV/PGD, periodos largos, `chRID000217` y componentes `requires_manual_review` quedan fuera salvo decisión metodológica explícita.

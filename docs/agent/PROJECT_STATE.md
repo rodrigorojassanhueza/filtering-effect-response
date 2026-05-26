@@ -1,20 +1,20 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-24 13:45:01
+- **Fecha**: 2026-05-26 00:20:53
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: 'bef1f862bd3bce878d42380814a3fee70713dcbe'
+- **HEAD**: 'b4cac55da428fbf60d38959498f690cb5fcdfa3e'
 
 ## Últimos 3 Commits
 ```text
+b4cac55 Criterios de comparaciones H5
 bef1f86 Merge branch 'main' of https://github.com/rodrigorojassanhueza/efecto_filtrado_respuesta
 9267f44 Limpieza repo
-6b3fdea CorrecciÃ³n criterio de filtrado
 ```
 
 ## Última Sesión
-## 2026-05-24 — Hito 3E.1 — Gráficos FHC registros seleccionados
+## 2026-05-25 — Hito 3E.1 — Flujo top-PGA restringido
 
 ## Tests Descubiertos
 ```text
@@ -41,6 +41,7 @@ tests/test_database_replication_comparison.py::test_database_pga_below_threshold
 tests/test_database_replication_comparison.py::test_database_replication_outputs_and_figures_are_written
 tests/test_database_replication_comparison.py::test_final_figures_do_not_draw_our_full_record_curve
 tests/test_database_replication_comparison.py::test_database_time_common_reprocessing_uses_database_time_vector
+tests/test_database_replication_comparison.py::test_database_time_common_trims_one_sample_endpoint_overshoot
 tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_critical_above_80
 tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_critical_at_boundary
 tests/test_discrepancy_classifier.py::TestAssignOutlierTier::test_high_at_80
@@ -153,6 +154,9 @@ tests/test_pipeline_mode_contracts.py::test_database_validation_pipeline_uses_h5
 tests/test_pipeline_mode_contracts.py::test_legacy_pipeline_mode_names_remain_available
 tests/test_process_bastias_single.py::test_process_component_bastias_synthetic_signal_runs
 tests/test_process_bastias_single.py::test_process_component_missing_window_fails_without_exception
+tests/test_process_bastias_single.py::test_process_component_zero_window_metadata_is_invalid_windows
+tests/test_process_bastias_single.py::test_process_component_zero_signal_fails_explicitly
+tests/test_process_bastias_single.py::test_database_time_common_trims_one_dt_endpoint_overshoot
 tests/test_process_bastias_single.py::test_database_time_common_applies_lag_corrected_raw_start
 tests/test_process_bastias_single.py::test_fhc_from_fs_100_hz_is_40_hz
 tests/test_process_bastias_single.py::test_fhc_from_fs_200_hz_is_80_hz
@@ -162,6 +166,7 @@ tests/test_processing_audit.py::test_classify_processing_discrepancy_synthetic_c
 tests/test_processing_windows.py::test_windows_from_valid_metadata
 tests/test_processing_windows.py::test_windows_missing_metadata_raises
 tests/test_processing_windows.py::test_windows_outside_time_range_reports_warning
+tests/test_processing_windows.py::test_windows_one_dt_past_time_range_allowed_with_tolerance
 tests/test_processing_windows.py::test_slice_signal_by_time
 tests/test_response_spectra.py::test_validate_periods_positive_sorted_pass
 tests/test_response_spectra.py::test_validate_periods_negative_fails
@@ -215,5 +220,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-196 tests collected in 1.46s
+201 tests collected in 1.67s
 ```

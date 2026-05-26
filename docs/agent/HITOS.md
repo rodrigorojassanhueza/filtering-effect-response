@@ -22,7 +22,7 @@
 ## Próximos
 
 - Hito 4A — iniciar capa Damiani como consumidor de outputs validados, sin modificar datos fuente ni Hito 3.
-- Hito 4A — congelar dataset inicial excluyendo `chRID000217`, registros excluidos y componentes `requires_manual_review`.
+- Hito 4A — congelar dataset inicial excluyendo registros en `h5_cutoff_blocking_cases.csv`, registros excluidos y componentes `requires_manual_review`; la selección top-PGA restringida actual contiene 79 registros elegibles.
 - Hito 4A — resolver decisiones metodológicas pendientes listadas en `outputs/19_hito_3e_validation_closure/hito3e_methodological_decisions.csv`.
 
 ## Condiciones antes de conclusiones finales
@@ -30,3 +30,4 @@
 - No declarar réplica exacta Bastías 2026/BM16 hasta archivar la fuente normativa completa.
 - No usar PGV/PGD como variable primaria hasta cerrar `integracion_vel_dis`.
 - Tratar periodos largos como sensibilidad de filtro, especialmente Tn > 5 s.
+- No usar selecciones top-PGA antiguas que incluyan registros restringidos por `outputs/25_hito_3e1_h5_inconsistency_inventory/h5_cutoff_blocking_cases.csv`.

@@ -110,7 +110,27 @@ def build_database_time_common_candidate(
         base["ends_before_coda_end_seconds"] = max(0.0, coda_end - raw_end)
     raw_min = float(np.nanmin(raw_time))
     raw_max = float(np.nanmax(raw_time))
-    if raw_start < raw_min or raw_end > raw_max:
+    endpoint_tolerance = _endpoint_tolerance_from_time(raw_time)
+    target_raw_time, ref_time, trim_note = _trim_paired_time_vectors_to_raw_range(
+        target_raw_time,
+        ref_time,
+        raw_min=raw_min,
+        raw_max=raw_max,
+        tolerance=endpoint_tolerance,
+    )
+    raw_start = float(np.nanmin(target_raw_time)) if target_raw_time.size else math.nan
+    raw_end = float(np.nanmax(target_raw_time)) if target_raw_time.size else math.nan
+    base["raw_window_start_time"] = raw_start
+    base["raw_window_end_time"] = raw_end
+    base["raw_window_duration"] = raw_end - raw_start
+    base["reference_time_start"] = _first(ref_time)
+    base["reference_time_end"] = _last(ref_time)
+    base["reference_duration"] = _duration(ref_time)
+    base["reference_n_samples"] = int(ref_time.size)
+    if np.isfinite(coda_end):
+        base["extends_beyond_coda_end_seconds"] = max(0.0, raw_end - coda_end)
+        base["ends_before_coda_end_seconds"] = max(0.0, coda_end - raw_end)
+    if raw_start < raw_min - endpoint_tolerance or raw_end > raw_max + endpoint_tolerance or target_raw_time.size < 2:
         detail = f"target raw window [{raw_start:g}, {raw_end:g}] outside raw range [{raw_min:g}, {raw_max:g}]"
         return {}, {**base, "status": "SKIPPED_DATABASE_TIME_WINDOW_OUTSIDE_RAW", "notes": detail}
 
@@ -136,6 +156,8 @@ def build_database_time_common_candidate(
     candidate["reference_time"] = ref_time
     matches = bool(_same_time_vector(candidate.get("time", np.array([])), ref_time))
     notes = "raw window starts at NoiseStart and follows the database processed time grid"
+    if trim_note:
+        notes += f"; {trim_note}"
     if np.isfinite(base["extends_beyond_coda_end_seconds"]) and base["extends_beyond_coda_end_seconds"] > 0:
         notes += f"; extends {base['extends_beyond_coda_end_seconds']:.3f} s beyond CodaEnd"
     return candidate, {**base, "status": "OK", "time_vector_matches_database_boolean": matches, "notes": notes}
@@ -180,7 +202,9 @@ def build_lag_corrected_candidate_from_arrays(
     if not (np.isfinite(dt) and dt > 0):
         return initial, "OK_NO_DT"
 
-    lag = best_lag_samples(ref_t, initial["acc"], ref_t, ref_a)
+    initial_time = _array(initial.get("time", ref_t))
+    initial_ref_acc = ref_a[: initial_time.size]
+    lag = best_lag_samples(initial_time, initial["acc"], initial_time, initial_ref_acc)
     if not np.isfinite(lag) or abs(lag) <= 0.5:
         return initial, "NOT_NEEDED_ZERO_LAG"
 
@@ -193,10 +217,12 @@ def build_lag_corrected_candidate_from_arrays(
     if failure or not corrected:
         return initial, f"REJECTED_{failure or 'LAG_CORRECTION_FAILED'}"
 
-    original_metrics = compare_time_series(ref_t, initial["acc"], ref_t, ref_a)
-    corrected_metrics = compare_time_series(ref_t, corrected["acc"], ref_t, ref_a)
-    original_lag_post = best_lag_samples(ref_t, initial["acc"], ref_t, ref_a)
-    corrected_lag_post = best_lag_samples(ref_t, corrected["acc"], ref_t, ref_a)
+    corrected_time = _array(corrected.get("time", ref_t))
+    corrected_ref_acc = ref_a[: corrected_time.size]
+    original_metrics = compare_time_series(initial_time, initial["acc"], initial_time, initial_ref_acc)
+    corrected_metrics = compare_time_series(corrected_time, corrected["acc"], corrected_time, corrected_ref_acc)
+    original_lag_post = best_lag_samples(initial_time, initial["acc"], initial_time, initial_ref_acc)
+    corrected_lag_post = best_lag_samples(corrected_time, corrected["acc"], corrected_time, corrected_ref_acc)
 
     if _lag_correction_improves(original_metrics, original_lag_post, corrected_metrics, corrected_lag_post):
         return corrected, "APPLIED"
@@ -223,7 +249,17 @@ def _build_flat_database_time_candidate(
     raw_end = float(np.nanmax(target_raw_time))
     raw_min = float(np.nanmin(raw_time))
     raw_max = float(np.nanmax(raw_time))
-    if raw_start < raw_min or raw_end > raw_max:
+    endpoint_tolerance = _endpoint_tolerance_from_time(raw_time)
+    target_raw_time, ref_time, _ = _trim_paired_time_vectors_to_raw_range(
+        target_raw_time,
+        ref_time,
+        raw_min=raw_min,
+        raw_max=raw_max,
+        tolerance=endpoint_tolerance,
+    )
+    raw_start = float(np.nanmin(target_raw_time)) if target_raw_time.size else math.nan
+    raw_end = float(np.nanmax(target_raw_time)) if target_raw_time.size else math.nan
+    if raw_start < raw_min - endpoint_tolerance or raw_end > raw_max + endpoint_tolerance or target_raw_time.size < 2:
         return {}
     order = np.argsort(raw_time)
     raw_time_sorted = raw_time[order]
@@ -238,7 +274,9 @@ def _build_flat_database_time_candidate(
     if processing.get("demean", {}).get("remove_mean_before_filter", True):
         acc_on_db_time = acc_on_db_time - float(np.nanmean(acc_on_db_time))
     try:
-        return process_signal_with_flc(ref_time, acc_on_db_time, flc=flc, fhc=fhc, config=config)
+        candidate = process_signal_with_flc(ref_time, acc_on_db_time, flc=flc, fhc=fhc, config=config)
+        candidate["reference_time"] = ref_time
+        return candidate
     except Exception:  # noqa: BLE001
         return {}
 
@@ -260,7 +298,15 @@ def _reprocess_flat_with_raw_start_offset(
     target_raw_time = raw_window_start + ref_relative
     raw_min = float(np.nanmin(raw_time))
     raw_max = float(np.nanmax(raw_time))
-    if target_raw_time[0] < raw_min or target_raw_time[-1] > raw_max:
+    endpoint_tolerance = _endpoint_tolerance_from_time(raw_time)
+    target_raw_time, ref_time, _ = _trim_paired_time_vectors_to_raw_range(
+        target_raw_time,
+        ref_time,
+        raw_min=raw_min,
+        raw_max=raw_max,
+        tolerance=endpoint_tolerance,
+    )
+    if target_raw_time.size < 2 or target_raw_time[0] < raw_min - endpoint_tolerance or target_raw_time[-1] > raw_max + endpoint_tolerance:
         return {}, "SKIPPED_LAG_CORRECTED_WINDOW_OUTSIDE_RAW"
     order = np.argsort(raw_time)
     raw_time_sorted = raw_time[order]
@@ -1162,6 +1208,42 @@ def _not_available_reason(time: np.ndarray, values: np.ndarray) -> str:
     if values.size < 2:
         return "database_processed_signal_too_short"
     return "database_processed_signal_not_available"
+
+
+def _endpoint_tolerance_from_time(time: np.ndarray) -> float:
+    arr = _array(time)
+    if arr.size < 2:
+        return 1.0e-9
+    dt = float(np.nanmedian(np.diff(np.sort(arr))))
+    if not np.isfinite(dt) or dt <= 0:
+        return 1.0e-9
+    return max(dt * (1.0 + 1.0e-9), 1.0e-9)
+
+
+def _trim_paired_time_vectors_to_raw_range(
+    target_raw_time: np.ndarray,
+    reference_time: np.ndarray,
+    *,
+    raw_min: float,
+    raw_max: float,
+    tolerance: float,
+) -> tuple[np.ndarray, np.ndarray, str]:
+    target = _array(target_raw_time)
+    reference = _array(reference_time)
+    if target.size == 0 or target.size != reference.size:
+        return target, reference, ""
+    if target[0] < raw_min - tolerance or target[-1] > raw_max + tolerance:
+        return target, reference, ""
+    if target[0] < raw_min:
+        return target, reference, ""
+    inside = target <= raw_max
+    if bool(np.all(inside)):
+        return target, reference, ""
+    return (
+        target[inside],
+        reference[inside],
+        "trimmed one-sample endpoint overshoot to stay inside raw range",
+    )
 
 
 def _database_time_candidate_failure(
