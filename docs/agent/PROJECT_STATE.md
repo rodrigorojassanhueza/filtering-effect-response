@@ -1,20 +1,20 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-26 11:14:46
+- **Fecha**: 2026-05-26 14:06:11
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: '1e7dc60a153fe0e5e163f918bcd276a93b4fc13d'
+- **HEAD**: '695952077f731eb17d560e29cd26b1e7e550c5ab'
 
 ## Últimos 3 Commits
 ```text
+6959520 Piloto 1D - Damiani - Nonlinear Bilinear
 1e7dc60 Piloto 1C Damiani
 6658538 Piloto 1B Damiani
-7f3abb5 Cierre rÃ©pluca base de datos
 ```
 
 ## Última Sesión
-## 2026-05-26 — Hito 33E — SNR por bins de magnitud
+## 2026-05-26 — Hito 3F.1–3F.2 — Métricas inversas R_mu
 
 ## Tests Descubiertos
 ```text
@@ -145,6 +145,25 @@ tests/test_intensities_peaks.py::test_compute_pgd_simple_array
 tests/test_intensities_peaks.py::test_compute_peak_abs_rejects_nonfinite_values
 tests/test_intensities_peaks.py::test_validate_time_series_detects_constant_dt
 tests/test_intensities_peaks.py::test_validate_time_series_fails_with_nan
+tests/test_inverse_degradation_metrics.py::test_theta_R_mu_is_one_at_benchmark
+tests/test_inverse_degradation_metrics.py::test_theta_R_c_is_one_at_benchmark
+tests/test_inverse_degradation_metrics.py::test_acceptability_accepts_theta_1_05
+tests/test_inverse_degradation_metrics.py::test_acceptability_marks_underestimation_fail_above_upper_bound
+tests/test_inverse_degradation_metrics.py::test_acceptability_marks_overestimation_fail_below_lower_bound
+tests/test_inverse_metrics_ductility.py::test_elastic_r1_produces_unit_mu_with_benchmark_definition
+tests/test_inverse_metrics_ductility.py::test_mu_identity_uses_C_R0_not_local_C_R
+tests/test_inverse_metrics_ductility.py::test_local_C_R_does_not_satisfy_mu_identity_in_general
+tests/test_inverse_metrics_ductility.py::test_ductility_division_by_zero_returns_nan
+tests/test_inverse_r_mu.py::test_R_mu_exact_grid_crossing
+tests/test_inverse_r_mu.py::test_R_mu_linear_interpolation_between_points
+tests/test_inverse_r_mu.py::test_R_mu_below_range_when_minimum_mu_exceeds_target
+tests/test_inverse_r_mu.py::test_R_mu_above_range_when_maximum_mu_below_target
+tests/test_inverse_r_mu.py::test_R_mu_invalid_response_with_less_than_two_finite_points
+tests/test_inverse_r_mu.py::test_minor_oscillation_classification_for_small_relative_drop
+tests/test_inverse_r_mu.py::test_strong_non_monotonic_classification_for_large_drop
+tests/test_inverse_r_mu.py::test_strong_non_monotonic_preserves_first_crossing_when_last_point_drops
+tests/test_inverse_r_mu.py::test_R_c_interpolates_at_mu_c_threshold
+tests/test_inverse_r_mu.py::test_collapse_flag_activates_at_mu_c
 tests/test_nonlinear_sdof_bilinear.py::test_bilinear_backbone_monotonic_slopes_and_yield_force
 tests/test_nonlinear_sdof_bilinear.py::test_elastic_limit_matches_existing_nigam_jennings_solver
 tests/test_nonlinear_sdof_bilinear.py::test_small_excitation_has_no_yielding_or_plastic_deformation
@@ -226,5 +245,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-207 tests collected in 3.89s
+226 tests collected in 2.06s
 ```

@@ -80,3 +80,12 @@
 - Consecuencia: Los runners Damiani deben importar el solver desde ese módulo; `scripts/47_run_damiani_pilot_1c_nonlinear_bilinear.py` queda como runner operativo y `scripts/48_run_damiani_pilot_1c_solver_closure.py` como cierre/auditoría del Piloto 1C.
 - Estado: Activa
 - No confundir con: Implementación IMK, escalamiento multi-registro o cambios al procesamiento base de señales.
+
+## DEC-011 — inverse_r_mu_metrics
+- Fecha: 2026-05-26
+- Hito: 3F
+- Decisión: La capa inversa Damiani fija `F_y` y `u_y` contra el benchmark `T_C^0`, guarda `C_R` y `C_R0` por separado, usa `mu = R C_R0` como identidad formal, resuelve `R_mu` por grilla con primer cruce e interpolación lineal, y separa `range_flag`, `collapse_flag`, `collapse_mode` y `monotonicity_flag`.
+- Motivo: La pregunta inversa requiere estimar qué `R` produce una ductilidad objetivo bajo cada filtro sin cambiar la referencia resistente entre filtros ni confundir rango, colapso y monotonicidad.
+- Consecuencia: `C_R` queda como métrica local respecto del elástico filtrado y `C_R0` como métrica benchmark para validación algebraica. Los pilotos futuros deben preservar los flags separados y no usar `collapsed` como `range_flag`.
+- Estado: Activa
+- No confundir con: Cambiar el solver EH, incorporar IMK, correr piloto con registros reales o reprocesar señales en Hito 3F.1–3F.2.
