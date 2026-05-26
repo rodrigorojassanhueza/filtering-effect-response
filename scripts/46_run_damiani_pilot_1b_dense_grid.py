@@ -115,7 +115,7 @@ def main() -> None:
         elastic_response,
         crossings,
         x_column="f_lc",
-        x_label="f_lc adicional (Hz)",
+        x_label=r"$f_{\mathrm{lc}}$ adicional [Hz]",
         log_x=True,
         invert_x=False,
     )
@@ -124,7 +124,7 @@ def main() -> None:
         elastic_response,
         crossings,
         x_column="T_C",
-        x_label="T_C = 1 / f_lc (s)",
+        x_label=r"$T_C = 1/f_{\mathrm{lc}}$ [s]",
         log_x=True,
         invert_x=True,
     )
@@ -763,11 +763,11 @@ def _plot_acc_vel_disp_clean(
             fontsize=8.5,
             bbox={"facecolor": "white", "edgecolor": "0.75", "alpha": 0.90},
         )
-    axes[0, 0].set_ylabel("Acc. cm/s²")
-    axes[1, 0].set_ylabel("Vel. cm/s")
-    axes[2, 0].set_ylabel("Disp. cm")
+    axes[0, 0].set_ylabel(r"$a(t)$ [cm/s²]")
+    axes[1, 0].set_ylabel(r"$v(t)$ [cm/s]")
+    axes[2, 0].set_ylabel(r"$d(t)$ [cm]")
     for axis in axes[-1, :]:
-        axis.set_xlabel("Tiempo s")
+        axis.set_xlabel(r"$t$ [s]")
     for axis in axes.ravel():
         axis.grid(True, linewidth=0.35, alpha=0.35)
     figure.suptitle(f"{selected_record['RecordID']} — aceleración, velocidad y desplazamiento integrados")
@@ -792,7 +792,7 @@ def _plot_fas_degradation_dense(
             freq, fas = compute_fas(signal["time"], signal["acc"])
             positive = (freq > 0.0) & np.isfinite(fas) & (fas > 0.0)
             if "benchmark" in case_id:
-                axis.loglog(freq[positive], fas[positive], color="black", linewidth=1.25, label="benchmark f_lc=0.02 Hz")
+                axis.loglog(freq[positive], fas[positive], color="black", linewidth=1.25, label=r"benchmark $f_{\mathrm{lc}}=0.02$ Hz")
             else:
                 axis.loglog(
                     freq[positive],
@@ -800,16 +800,16 @@ def _plot_fas_degradation_dense(
                     color=color_map(case_index / max(len(representative_cases) - 1, 1)),
                     linewidth=0.85,
                     alpha=0.90,
-                    label=f"f_lc={signal['f_lc']:.3g} Hz",
+                    label=rf"$f_{{\mathrm{{lc}}}}={signal['f_lc']:.3g}$ Hz",
                 )
         for reference_flc in [0.02, 0.05, 0.10, 0.20, 0.50, 0.70]:
             axis.axvline(reference_flc, color="0.35", linestyle="--", linewidth=0.65, alpha=0.70)
             axis.text(reference_flc, 0.03, f"{reference_flc:g}", transform=axis.get_xaxis_transform(), rotation=90, fontsize=7)
         axis.set_title(f"Componente {component}")
-        axis.set_xlabel("Frecuencia Hz")
+        axis.set_xlabel(r"$f$ [Hz]")
         axis.set_xlim(0.01, 2.0)
         axis.grid(True, which="both", linewidth=0.3, alpha=0.35)
-    axes[0].set_ylabel("FAS abs(FFT)")
+    axes[0].set_ylabel(r"FAS $|A(f)|$")
     axes[1].legend(fontsize=7.0, ncol=1, loc="best")
     figure.suptitle(f"{selected_record['RecordID']} — FAS benchmark y subconjunto de degradación densa")
     figure.tight_layout(rect=(0, 0, 1, 0.95))
@@ -870,7 +870,7 @@ def _plot_theta_components(
                     color="black",
                     zorder=5,
                 )
-        axis.axhline(THETA_THRESHOLD, color="#7f0000", linestyle="--", linewidth=0.9, label="theta_R=0.9")
+        axis.axhline(THETA_THRESHOLD, color="#7f0000", linestyle="--", linewidth=0.9, label=r"$\theta_R=0.9$")
         if log_x:
             axis.set_xscale("log")
         if invert_x:
@@ -878,7 +878,7 @@ def _plot_theta_components(
         axis.set_xlabel(x_label)
         axis.set_title(f"Componente {component}")
         axis.grid(True, which="both", linewidth=0.35, alpha=0.35)
-    axes[0].set_ylabel("theta_R")
+    axes[0].set_ylabel(r"$\theta_R$")
     axes[1].legend(fontsize=7.3, loc="best")
     figure.suptitle("Respuesta elástica SDOF — grilla densa por componente")
     figure.tight_layout(rect=(0, 0, 1, 0.95))
@@ -909,11 +909,11 @@ def _plot_theta_horizontal_gm(path: Path, horizontal_gm: pd.DataFrame, crossings
         ]
         if not crossing.empty:
             axis.scatter(crossing.iloc[0]["T_C_cross_interp"], THETA_THRESHOLD, marker="x", s=55, color="black", zorder=5)
-    axis.axhline(THETA_THRESHOLD, color="#7f0000", linestyle="--", linewidth=0.9, label="theta_R=0.9")
+    axis.axhline(THETA_THRESHOLD, color="#7f0000", linestyle="--", linewidth=0.9, label=r"$\theta_R=0.9$")
     axis.set_xscale("log")
     axis.invert_xaxis()
-    axis.set_xlabel("T_C = 1 / f_lc (s)")
-    axis.set_ylabel("theta_R_GM")
+    axis.set_xlabel(r"$T_C = 1/f_{\mathrm{lc}}$ [s]")
+    axis.set_ylabel(r"$\theta_{R,\mathrm{GM}}$")
     axis.set_title("Métrica horizontal GM — degradación relativa")
     axis.grid(True, which="both", linewidth=0.35, alpha=0.35)
     axis.legend(fontsize=7.5, loc="best")
@@ -938,9 +938,9 @@ def _plot_tcmin_relative(path: Path, crossings: pd.DataFrame) -> None:
         if not data.empty:
             axis.plot(data["T"], data["T_C_MIN_rel"], marker="o", linewidth=1.2, color=color, label=label)
     periods = np.asarray(sorted(crossings["T"].unique()), dtype=float)
-    axis.plot(periods, periods / 0.8, linestyle="--", linewidth=1.0, color="black", label="T_C = T / 0.8")
-    axis.set_xlabel("T SDOF (s)")
-    axis.set_ylabel("T_C_MIN_rel (s)")
+    axis.plot(periods, periods / 0.8, linestyle="--", linewidth=1.0, color="black", label=r"$T_C = T/0.8$")
+    axis.set_xlabel(r"$T$ [s]")
+    axis.set_ylabel(r"$T_{C,\min}^{\mathrm{rel}}$ [s]")
     axis.set_title("Cruce relativo theta_R=0.9 vs criterio clásico")
     axis.grid(True, linewidth=0.35, alpha=0.35)
     axis.legend(fontsize=8.0, loc="best")

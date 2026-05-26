@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 from datetime import UTC, datetime
 import hashlib
 import importlib.util
@@ -21,6 +20,16 @@ import numpy as np
 import pandas as pd
 
 from _common import PROJECT_ROOT, add_config_arguments, load_config_from_args, save_direct_run_artifacts
+from efecto_filtrado.damiani_sensitivity.nonlinear_sdof import (
+    DEFAULT_NEWMARK_BETA as NEWMARK_BETA,
+    DEFAULT_NEWMARK_GAMMA as NEWMARK_GAMMA,
+    DEFAULT_NEWTON_MAX_ITERATIONS as NEWTON_MAX_ITERATIONS,
+    DEFAULT_NEWTON_TOLERANCE as NEWTON_TOLERANCE,
+    BilinearSolverResult,
+    bilinear_backbone_force,
+    evaluate_bilinear_restoring_force,
+    solve_bilinear_sdof_newmark_from_time,
+)
 from efecto_filtrado.processing.response_spectra import compute_response_history_single_period
 
 
@@ -53,58 +62,8 @@ DEFAULT_ALPHA = 0.03
 DEFAULT_DAMPING = 0.05
 THETA_THRESHOLD = 0.90
 DUCTILITY_COLLAPSE_THRESHOLD = 8.0
-NEWMARK_BETA = 0.25
-NEWMARK_GAMMA = 0.50
-NEWTON_TOLERANCE = 1.0e-8
-NEWTON_MAX_ITERATIONS = 30
 FIGURE_DPI = 180
 GRAVITY_CM_S2 = 980.665
-
-
-@dataclass(frozen=True)
-class BilinearMaterialTrial:
-    force: float
-    tangent: float
-    plastic_displacement: float
-    yielded: bool
-
-
-@dataclass(frozen=True)
-class BilinearSolverResult:
-    period: float
-    damping: float
-    alpha: float
-    k0: float
-    c: float
-    fy: float
-    dy: float
-    time: np.ndarray
-    relative_displacement: np.ndarray
-    relative_velocity: np.ndarray
-    relative_acceleration: np.ndarray
-    oscillator_absolute_acceleration: np.ndarray
-    restoring_force: np.ndarray
-    plastic_displacement: np.ndarray
-    yielded: np.ndarray
-    iteration_counts: np.ndarray
-    converged: bool
-    warning: str
-
-    @property
-    def max_relative_displacement(self) -> float:
-        return _safe_absmax(self.relative_displacement)
-
-    @property
-    def max_restoring_force(self) -> float:
-        return _safe_absmax(self.restoring_force)
-
-    @property
-    def max_plastic_displacement(self) -> float:
-        return _safe_absmax(self.plastic_displacement)
-
-    @property
-    def max_iterations(self) -> int:
-        return int(np.max(self.iteration_counts)) if self.iteration_counts.size else 0
 
 
 def parse_args() -> argparse.Namespace:
@@ -411,7 +370,7 @@ def _compute_nonlinear_response(
                 fy = k0 * elastic_umax / float(r_value)
                 dy = elastic_umax / float(r_value)
                 print(f"Computing nonlinear SDOF: Component={component}, T={period:g}s, R={r_value:g}")
-                benchmark_results[(component, float(period), float(r_value))] = solve_bilinear_sdof_newmark(
+                benchmark_results[(component, float(period), float(r_value))] = solve_bilinear_sdof_newmark_from_time(
                     benchmark_signal["time"],
                     benchmark_signal["acc"],
                     period=float(period),
@@ -435,7 +394,7 @@ def _compute_nonlinear_response(
                     if case_id == benchmark_case_id:
                         result = benchmark_result
                     else:
-                        result = solve_bilinear_sdof_newmark(
+                        result = solve_bilinear_sdof_newmark_from_time(
                             signal["time"],
                             signal["acc"],
                             period=float(period),
@@ -741,182 +700,6 @@ def _nonlinear_crossing_row(
     return row
 
 
-def solve_bilinear_sdof_newmark(
-    time: np.ndarray,
-    ground_acceleration: np.ndarray,
-    *,
-    period: float,
-    damping: float,
-    alpha: float,
-    fy: float,
-    mass: float = 1.0,
-    beta: float = NEWMARK_BETA,
-    gamma: float = NEWMARK_GAMMA,
-    newton_tolerance: float = NEWTON_TOLERANCE,
-    newton_max_iterations: int = NEWTON_MAX_ITERATIONS,
-) -> BilinearSolverResult:
-    time_values = np.asarray(time, dtype=float)
-    acc_values = np.asarray(ground_acceleration, dtype=float)
-    if time_values.ndim != 1 or acc_values.ndim != 1 or time_values.size != acc_values.size:
-        raise ValueError("time and ground_acceleration must be one-dimensional arrays with the same length.")
-    if time_values.size < 2:
-        raise ValueError("At least two samples are required.")
-    if not np.all(np.isfinite(time_values)) or not np.all(np.isfinite(acc_values)):
-        raise ValueError("time and ground_acceleration must be finite.")
-    dt = float(np.median(np.diff(time_values)))
-    if not np.allclose(np.diff(time_values), dt, rtol=1.0e-6, atol=1.0e-10):
-        raise ValueError("Newmark solver requires a constant time step.")
-    if period <= 0.0 or not np.isfinite(period):
-        raise ValueError("period must be positive and finite.")
-    if mass <= 0.0 or not np.isfinite(mass):
-        raise ValueError("mass must be positive and finite.")
-    if fy <= 0.0 or not np.isfinite(fy):
-        raise ValueError("fy must be positive and finite.")
-    if not (0.0 <= damping < 1.0):
-        raise ValueError("damping must be a fraction in [0, 1).")
-    if not (0.0 <= alpha < 1.0):
-        raise ValueError("alpha must be in [0, 1).")
-
-    n_samples = acc_values.size
-    omega = 2.0 * math.pi / float(period)
-    k0 = float(mass) * omega**2
-    c = 2.0 * float(damping) * float(mass) * omega
-    dy = float(fy) / k0
-
-    u = np.zeros(n_samples, dtype=float)
-    v = np.zeros(n_samples, dtype=float)
-    rel_acc = np.zeros(n_samples, dtype=float)
-    abs_acc = np.zeros(n_samples, dtype=float)
-    restoring_force = np.zeros(n_samples, dtype=float)
-    plastic_displacement = np.zeros(n_samples, dtype=float)
-    yielded = np.zeros(n_samples, dtype=bool)
-    iteration_counts = np.zeros(n_samples, dtype=int)
-
-    initial_trial = _bilinear_kinematic_trial(0.0, 0.0, k0=k0, fy=float(fy), alpha=float(alpha))
-    restoring_force[0] = initial_trial.force
-    rel_acc[0] = (-float(mass) * acc_values[0] - c * v[0] - restoring_force[0]) / float(mass)
-    abs_acc[0] = rel_acc[0] + acc_values[0]
-
-    converged = True
-    warnings: list[str] = []
-    for index in range(n_samples - 1):
-        u_predictor = u[index] + dt * v[index] + dt * dt * (0.5 - beta) * rel_acc[index]
-        v_predictor = v[index] + dt * (1.0 - gamma) * rel_acc[index]
-        trial_u = u_predictor
-        step_converged = False
-        iteration = 0
-
-        for iteration in range(1, int(newton_max_iterations) + 1):
-            material = _bilinear_kinematic_trial(
-                trial_u,
-                plastic_displacement[index],
-                k0=k0,
-                fy=float(fy),
-                alpha=float(alpha),
-            )
-            trial_acc = (trial_u - u_predictor) / (beta * dt * dt)
-            trial_velocity = v_predictor + gamma * dt * trial_acc
-            residual = float(mass) * trial_acc + c * trial_velocity + material.force + float(mass) * acc_values[index + 1]
-            residual_scale = max(
-                1.0,
-                abs(float(mass) * trial_acc),
-                abs(c * trial_velocity),
-                abs(material.force),
-                abs(float(mass) * acc_values[index + 1]),
-            )
-            if abs(residual) <= float(newton_tolerance) * residual_scale:
-                step_converged = True
-                break
-            effective_stiffness = float(mass) / (beta * dt * dt) + c * gamma / (beta * dt) + material.tangent
-            trial_u -= residual / effective_stiffness
-            if not np.isfinite(trial_u):
-                break
-
-        material = _bilinear_kinematic_trial(
-            trial_u,
-            plastic_displacement[index],
-            k0=k0,
-            fy=float(fy),
-            alpha=float(alpha),
-        )
-        trial_acc = (trial_u - u_predictor) / (beta * dt * dt)
-        trial_velocity = v_predictor + gamma * dt * trial_acc
-
-        u[index + 1] = trial_u
-        v[index + 1] = trial_velocity
-        rel_acc[index + 1] = trial_acc
-        abs_acc[index + 1] = trial_acc + acc_values[index + 1]
-        restoring_force[index + 1] = material.force
-        plastic_displacement[index + 1] = material.plastic_displacement
-        yielded[index + 1] = material.yielded
-        iteration_counts[index + 1] = int(iteration)
-
-        if not step_converged:
-            converged = False
-            if len(warnings) < 5:
-                warnings.append(f"nonconvergence at step {index + 1} after {newton_max_iterations} iterations")
-
-    finite_arrays = [u, v, rel_acc, abs_acc, restoring_force, plastic_displacement]
-    if not all(np.all(np.isfinite(array)) for array in finite_arrays):
-        converged = False
-        warnings.append("nonfinite solver state detected")
-    warning = "; ".join(warnings)
-    return BilinearSolverResult(
-        period=float(period),
-        damping=float(damping),
-        alpha=float(alpha),
-        k0=k0,
-        c=c,
-        fy=float(fy),
-        dy=dy,
-        time=time_values.copy(),
-        relative_displacement=u,
-        relative_velocity=v,
-        relative_acceleration=rel_acc,
-        oscillator_absolute_acceleration=abs_acc,
-        restoring_force=restoring_force,
-        plastic_displacement=plastic_displacement,
-        yielded=yielded,
-        iteration_counts=iteration_counts,
-        converged=bool(converged),
-        warning=warning,
-    )
-
-
-def _bilinear_kinematic_trial(
-    displacement: float,
-    plastic_displacement_old: float,
-    *,
-    k0: float,
-    fy: float,
-    alpha: float,
-) -> BilinearMaterialTrial:
-    hardening_modulus = float(alpha) / (1.0 - float(alpha)) * float(k0)
-    trial_force = float(k0) * (float(displacement) - float(plastic_displacement_old))
-    backstress_old = hardening_modulus * float(plastic_displacement_old)
-    shifted_trial_force = trial_force - backstress_old
-    yield_excess = abs(shifted_trial_force) - float(fy)
-    yield_tolerance = 1.0e-12 * max(1.0, abs(float(fy)))
-    if yield_excess <= yield_tolerance:
-        return BilinearMaterialTrial(
-            force=trial_force,
-            tangent=float(k0),
-            plastic_displacement=float(plastic_displacement_old),
-            yielded=False,
-        )
-    flow_direction = 1.0 if shifted_trial_force >= 0.0 else -1.0
-    plastic_increment = yield_excess / (float(k0) + hardening_modulus)
-    plastic_displacement = float(plastic_displacement_old) + plastic_increment * flow_direction
-    force = trial_force - float(k0) * plastic_increment * flow_direction
-    tangent = float(k0) * hardening_modulus / (float(k0) + hardening_modulus)
-    return BilinearMaterialTrial(
-        force=force,
-        tangent=tangent,
-        plastic_displacement=plastic_displacement,
-        yielded=True,
-    )
-
-
 def _run_solver_validations(
     selected_record: dict[str, Any],
     degraded_signals: dict[str, dict[str, dict[str, Any]]],
@@ -944,7 +727,7 @@ def _run_solver_validations(
                 damping=damping,
                 algorithm="nigam_jennings",
             )
-            elastic_limit_result = solve_bilinear_sdof_newmark(
+            elastic_limit_result = solve_bilinear_sdof_newmark_from_time(
                 signal["time"],
                 signal["acc"],
                 period=float(period),
@@ -976,7 +759,7 @@ def _run_solver_validations(
 
             k0 = _initial_stiffness(float(period))
             dy_no_yield = 2.0 * elastic_benchmark[(component, float(period))]
-            no_yield_result = solve_bilinear_sdof_newmark(
+            no_yield_result = solve_bilinear_sdof_newmark_from_time(
                 signal["time"],
                 signal["acc"],
                 period=float(period),
@@ -1052,7 +835,7 @@ def _validate_bilinear_backbone(*, alpha: float) -> dict[str, Any]:
     forces: list[float] = []
     plastic_values: list[float] = []
     for displacement in displacements:
-        material = _bilinear_kinematic_trial(displacement, plastic, k0=k0, fy=fy, alpha=alpha)
+        material = evaluate_bilinear_restoring_force(displacement, plastic, k0=k0, fy=fy, alpha=alpha)
         forces.append(material.force)
         plastic = material.plastic_displacement
         plastic_values.append(plastic)
@@ -1103,7 +886,7 @@ def _write_validation_report(
         "# Validación del solver no lineal bilineal EH",
         "",
         f"- Registro operativo asociado: `{selected_record['RecordID']}`.",
-        "- Alcance: solver local aislado para `scripts/47_run_damiani_pilot_1c_nonlinear_bilinear.py`; no modifica el flujo principal.",
+        "- Alcance: solver reutilizable en `src/efecto_filtrado/damiani_sensitivity/nonlinear_sdof.py`; no modifica el flujo principal.",
         "",
         "## Ecuación implementada",
         "Se resuelve `m u¨ + c u˙ + f_s(u,z) = -m a_g(t)` con `m=1`, `k0=m(2π/T)^2` y `c=2ξm(2π/T)`.",
@@ -1182,13 +965,13 @@ def _plot_nonlinear_theta_components(
             ]
             if not crossing.empty:
                 axis.scatter(crossing.iloc[0]["T_C_cross_interp"], THETA_THRESHOLD, marker="x", s=55, color="black", zorder=5)
-        axis.axhline(THETA_THRESHOLD, color="#7f0000", linestyle="--", linewidth=0.9, label="theta_R=0.9")
+        axis.axhline(THETA_THRESHOLD, color="#7f0000", linestyle="--", linewidth=0.9, label=r"$\theta_R=0.9$")
         axis.set_xscale("log")
         axis.invert_xaxis()
-        axis.set_xlabel("T_C = 1 / f_lc (s)")
+        axis.set_xlabel(r"$T_C = 1/f_{\mathrm{lc}}$ [s]")
         axis.set_title(f"Componente {component}")
         axis.grid(True, which="both", linewidth=0.35, alpha=0.35)
-    axes[0].set_ylabel("theta_R_NL")
+    axes[0].set_ylabel(r"$\theta_R^{\mathrm{NL}}$")
     axes[1].legend(fontsize=7.3, loc="best")
     figure.suptitle(f"Respuesta no lineal bilineal EH — componentes — R={_clean_r_value(r_value)}")
     figure.tight_layout(rect=(0, 0, 1, 0.95))
@@ -1227,11 +1010,11 @@ def _plot_nonlinear_theta_horizontal_gm(
         crossing = crossing_data[np.isclose(crossing_data["T"].astype(float), float(period)) & crossing_data["T_C_cross_interp"].notna()]
         if not crossing.empty:
             axis.scatter(crossing.iloc[0]["T_C_cross_interp"], THETA_THRESHOLD, marker="x", s=55, color="black", zorder=5)
-    axis.axhline(THETA_THRESHOLD, color="#7f0000", linestyle="--", linewidth=0.9, label="theta_R=0.9")
+    axis.axhline(THETA_THRESHOLD, color="#7f0000", linestyle="--", linewidth=0.9, label=r"$\theta_R=0.9$")
     axis.set_xscale("log")
     axis.invert_xaxis()
-    axis.set_xlabel("T_C = 1 / f_lc (s)")
-    axis.set_ylabel("theta_R_NL_GM")
+    axis.set_xlabel(r"$T_C = 1/f_{\mathrm{lc}}$ [s]")
+    axis.set_ylabel(r"$\theta_{R,\mathrm{GM}}^{\mathrm{NL}}$")
     axis.set_title(f"Métrica horizontal GM — bilineal EH — R={_clean_r_value(r_value)}")
     axis.grid(True, which="both", linewidth=0.35, alpha=0.35)
     axis.legend(fontsize=7.5, loc="best")
@@ -1269,7 +1052,7 @@ def _plot_tcmin_elastic_vs_nonlinear(
         ("T_C_MIN_rel_elastic_GM", "Elástico GM", "#222222", "o"),
         ("T_C_MIN_rel_NL_GM_R2", "No lineal GM R=2", "#1f77b4", "s"),
         ("T_C_MIN_rel_NL_GM_R4", "No lineal GM R=4", "#d62728", "^"),
-        ("T_C_classic_T_over_0p8", "T_C = T / 0.8", "black", None),
+        ("T_C_classic_T_over_0p8", r"$T_C = T/0.8$", "black", None),
     ]
     for column, label, color, marker in plot_specs:
         valid = table[column].notna()
@@ -1277,8 +1060,8 @@ def _plot_tcmin_elastic_vs_nonlinear(
             axis.plot(table.loc[valid, "T"], table.loc[valid, column], linestyle="--", linewidth=1.0, color=color, label=label)
         else:
             axis.plot(table.loc[valid, "T"], table.loc[valid, column], marker=marker, linewidth=1.15, color=color, label=label)
-    axis.set_xlabel("T SDOF (s)")
-    axis.set_ylabel("T_C_MIN_rel (s)")
+    axis.set_xlabel(r"$T$ [s]")
+    axis.set_ylabel(r"$T_{C,\min}^{\mathrm{rel}}$ [s]")
     axis.set_title("Cruce relativo theta_R=0.9 — un solo registro")
     axis.grid(True, linewidth=0.35, alpha=0.35)
     axis.legend(fontsize=8.0, loc="best")
@@ -1309,22 +1092,22 @@ def _plot_ductility_components(path: Path, nonlinear_response: pd.DataFrame) -> 
                     color=color_map(period_index / max(len(periods) - 1, 1)),
                     label=f"T={period:g}s",
                 )
-            axis.axhline(1.0, color="0.25", linestyle="--", linewidth=0.85, label="mu=1" if row_index == 0 and column_index == 0 else None)
+            axis.axhline(1.0, color="0.25", linestyle="--", linewidth=0.85, label=r"$\mu_{\max}=1$" if row_index == 0 and column_index == 0 else None)
             axis.axhline(
                 DUCTILITY_COLLAPSE_THRESHOLD,
                 color="#7f0000",
                 linestyle=":",
                 linewidth=1.0,
-                label="mu=8" if row_index == 0 and column_index == 0 else None,
+                label=r"$\mu_{\max}=8$" if row_index == 0 and column_index == 0 else None,
             )
             axis.set_xscale("log")
             axis.invert_xaxis()
             axis.set_title(f"R={_clean_r_value(r_value)} — Componente {component}")
             axis.grid(True, which="both", linewidth=0.35, alpha=0.35)
             if row_index == 1:
-                axis.set_xlabel("T_C = 1 / f_lc (s)")
+                axis.set_xlabel(r"$T_C = 1/f_{\mathrm{lc}}$ [s]")
             if column_index == 0:
-                axis.set_ylabel("mu_max")
+                axis.set_ylabel(r"$\mu_{\max}$")
     axes[0, 1].legend(fontsize=7.3, loc="best")
     figure.suptitle("Demanda de ductilidad no lineal bilineal EH")
     figure.tight_layout(rect=(0, 0, 1, 0.96))
@@ -1383,7 +1166,7 @@ def _plot_hysteresis_examples(
     source_rows: list[pd.DataFrame] = []
     for axis, (label, case_id) in zip(axes, deduped_cases):
         signal = degraded_signals[component][case_id]
-        result = solve_bilinear_sdof_newmark(
+        result = solve_bilinear_sdof_newmark_from_time(
             signal["time"],
             signal["acc"],
             period=period,
@@ -1397,14 +1180,14 @@ def _plot_hysteresis_examples(
         f_values = result.restoring_force
         displacement_limit = max(_safe_absmax(u_values), 1.2 * dy) * 1.08
         backbone_u = np.linspace(-displacement_limit, displacement_limit, 401)
-        backbone_f = _bilinear_backbone_force(backbone_u, k0=k0, fy=fy, alpha=alpha)
+        backbone_f = bilinear_backbone_force(backbone_u, k0=k0, fy=fy, alpha=alpha)
         axis.plot(u_values, f_values, color="#1f77b4", linewidth=0.35, alpha=0.85)
         axis.plot(backbone_u, backbone_f, color="black", linestyle="--", linewidth=0.8, alpha=0.8, label="backbone")
         axis.axvline(dy, color="0.55", linestyle=":", linewidth=0.8)
         axis.axvline(-dy, color="0.55", linestyle=":", linewidth=0.8)
         axis.set_title(f"{label}\nf_lc={signal['f_lc']:.4g} Hz, T_C={signal['T_C']:.4g} s")
-        axis.set_xlabel("u relativo (cm)")
-        axis.set_ylabel("f_s (cm/s², m=1)")
+        axis.set_xlabel(r"$u$ [cm]")
+        axis.set_ylabel(r"$f_s$ [cm/s², $m{=}1$]")
         axis.grid(True, linewidth=0.35, alpha=0.35)
         axis.legend(fontsize=7.0, loc="best")
         source_rows.append(
@@ -1779,15 +1562,6 @@ def _elastic_benchmark_lookup(elastic_dense: pd.DataFrame) -> dict[tuple[str, fl
 
 def _initial_stiffness(period: float) -> float:
     return (2.0 * math.pi / float(period)) ** 2
-
-
-def _bilinear_backbone_force(displacement: np.ndarray, *, k0: float, fy: float, alpha: float) -> np.ndarray:
-    u = np.asarray(displacement, dtype=float)
-    dy = float(fy) / float(k0)
-    abs_u = np.abs(u)
-    elastic_force = float(k0) * u
-    post_force = np.sign(u) * (float(fy) + float(alpha) * float(k0) * (abs_u - dy))
-    return np.where(abs_u <= dy, elastic_force, post_force)
 
 
 def _nearest_case_id(filter_grid: pd.DataFrame, flc: float) -> str:

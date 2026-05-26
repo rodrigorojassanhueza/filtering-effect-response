@@ -71,3 +71,12 @@
 - Consecuencia: La selección top-PGA restringida puede contener menos de 100 registros si el universo elegible restante no alcanza 100. En la corrida actual quedan 79 registros tras excluir 35 restringidos del universo Mw>7 `Interface`/`Inslab` con H5.
 - Estado: Activa
 - No confundir con: Fallbacks para recuperar datos, edición de H5 originales o exclusión de warnings no críticos de velocidad/desplazamiento processed.
+
+## DEC-010 — damiani_eh_solver_location
+- Fecha: 2026-05-26
+- Hito: 30B
+- Decisión: El solver SDOF no lineal bilineal elastic-hardening se formaliza en `src/efecto_filtrado/damiani_sensitivity/nonlinear_sdof.py`.
+- Motivo: La capa `damiani_sensitivity` está definida como consumidora aislada para Hito 4A; ubicar ahí el solver permite pruebas unitarias y reutilización sin contaminar `processing` ni modificar el flujo principal de señales.
+- Consecuencia: Los runners Damiani deben importar el solver desde ese módulo; `scripts/47_run_damiani_pilot_1c_nonlinear_bilinear.py` queda como runner operativo y `scripts/48_run_damiani_pilot_1c_solver_closure.py` como cierre/auditoría del Piloto 1C.
+- Estado: Activa
+- No confundir con: Implementación IMK, escalamiento multi-registro o cambios al procesamiento base de señales.

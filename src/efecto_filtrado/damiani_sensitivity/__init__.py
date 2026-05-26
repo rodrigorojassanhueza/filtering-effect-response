@@ -1,1 +1,1 @@
-"""Placeholder para analisis tipo Damiani futuro."""
+"""Damiani-style filtering sensitivity utilities."""

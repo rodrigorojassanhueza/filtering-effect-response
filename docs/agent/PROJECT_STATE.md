@@ -1,20 +1,20 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-26 04:06:52
+- **Fecha**: 2026-05-26 11:14:46
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: '66585387aa9a5218d3860b3e4bb827e10fcbac4c'
+- **HEAD**: '1e7dc60a153fe0e5e163f918bcd276a93b4fc13d'
 
 ## Últimos 3 Commits
 ```text
+1e7dc60 Piloto 1C Damiani
 6658538 Piloto 1B Damiani
 7f3abb5 Cierre rÃ©pluca base de datos
-b4cac55 Criterios de comparaciones H5
 ```
 
 ## Última Sesión
-## 2026-05-26 — Hito 4A.piloto 1C — Damiani no lineal bilineal 1 registro
+## 2026-05-26 — Hito 33E — SNR por bins de magnitud
 
 ## Tests Descubiertos
 ```text
@@ -145,6 +145,12 @@ tests/test_intensities_peaks.py::test_compute_pgd_simple_array
 tests/test_intensities_peaks.py::test_compute_peak_abs_rejects_nonfinite_values
 tests/test_intensities_peaks.py::test_validate_time_series_detects_constant_dt
 tests/test_intensities_peaks.py::test_validate_time_series_fails_with_nan
+tests/test_nonlinear_sdof_bilinear.py::test_bilinear_backbone_monotonic_slopes_and_yield_force
+tests/test_nonlinear_sdof_bilinear.py::test_elastic_limit_matches_existing_nigam_jennings_solver
+tests/test_nonlinear_sdof_bilinear.py::test_small_excitation_has_no_yielding_or_plastic_deformation
+tests/test_nonlinear_sdof_bilinear.py::test_unloading_reloading_is_kinematic_bilinear_and_non_degrading
+tests/test_nonlinear_sdof_bilinear.py::test_units_are_cm_s2_input_cm_output_and_seconds_for_time
+tests/test_nonlinear_sdof_bilinear.py::test_convergence_is_reported_without_nan_or_inf
 tests/test_output_documentation.py::test_documentation_script_execution
 tests/test_paths.py::test_paths_yaml_can_be_read
 tests/test_paths.py::test_project_and_source_are_different
@@ -220,5 +226,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-201 tests collected in 1.26s
+207 tests collected in 3.89s
 ```

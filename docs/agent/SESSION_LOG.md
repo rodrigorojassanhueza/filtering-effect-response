@@ -428,3 +428,90 @@
 **Próximo paso recomendado**: Revisar manualmente los lazos histeréticos y escalar primero a una muestra no lineal controlada de 20–30 registros antes de considerar 100 registros o IMK.
 **Commit**: hito-4a: agregar piloto damiani no lineal bilineal
 
+## 2026-05-26 — Hito 30B — Cierre solver EH Piloto 1C
+**Objetivo**: Cerrar técnicamente el solver SDOF no lineal bilineal elastic-hardening del Piloto 1C antes de escalar, formalizando el solver, agregando tests unitarios, reproduciendo resultados principales de `outputs/30`, auditando el caso no monotónico `T=2 s`/`R=4` y generando figuras comparativas finales.
+**Archivos creados**: `src/efecto_filtrado/damiani_sensitivity/nonlinear_sdof.py`, `scripts/48_run_damiani_pilot_1c_solver_closure.py`, `tests/test_nonlinear_sdof_bilinear.py`, `outputs/31_damiani_pilot_1c_solver_closure/`.
+**Archivos modificados**: `scripts/47_run_damiani_pilot_1c_nonlinear_bilinear.py`, `src/efecto_filtrado/damiani_sensitivity/__init__.py`, `docs/agent/DECISIONS.md`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall src\efecto_filtrado\damiani_sensitivity\nonlinear_sdof.py scripts\47_run_damiani_pilot_1c_nonlinear_bilinear.py scripts\48_run_damiani_pilot_1c_solver_closure.py` exitoso; `python -m pytest tests/test_nonlinear_sdof_bilinear.py -q`: 6 passed; `python scripts\48_run_damiani_pilot_1c_solver_closure.py` exitoso; `python -m pytest tests/ -q`: 206 passed, 1 skipped.
+**Outputs generados**: `validation/reproduction_check.csv` (290 filas PASS; diferencias máximas `~2.2e-16`), `audit_T2_R4/nonmonotonic_T2_R_audit.csv` (18 filas, 0 no convergencias, 0 warnings), figuras obligatorias en `figures/`, `report.md`, `README.md`, `manifest.csv`, `run_summary.json`, `effective_config.yaml` y `run_metadata.json`.
+**Decisiones registradas**: `DEC-010 — damiani_eh_solver_location`, que fija `src/efecto_filtrado/damiani_sensitivity/nonlinear_sdof.py` como ubicación del solver EH.
+**Bloqueos encontrados**: Ninguno. El caso GM `T=2 s` mantiene no monotonicidad: `R=4` cruza en `T_C_MIN_rel_NL=1.984 s`, menor que `R=2` con `3.043 s`; la auditoría no muestra indicios numéricos.
+**Próximo paso recomendado**: Si se acepta el cierre, escalar a un piloto no lineal EH controlado de 10–20 registros o escalar primero elástico para aislar sensibilidad de filtrado; no implementar IMK todavía.
+**Commit**: hito-30b: cerrar solver eh piloto 1c
+
+## 2026-05-26 — Hito 32 — Piloto Damiani 10–20 registros normalizado
+**Objetivo**: Escalar el análisis Damiani relativo desde 1 registro a una muestra controlada de 20 registros, priorizando visualizaciones normalizadas de `Delta_R` contra `eta=f_lc*T` para respuesta elástica R=1 y no lineal EH bilineal R=2/4, sin IMK, sin ajuste Damiani y sin modificar el flujo principal.
+**Archivos creados**: `scripts/49_run_damiani_pilot_10_20_records_normalized_visuals.py`, `outputs/32_damiani_pilot_10_20_records_normalized_visuals/`.
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\49_run_damiani_pilot_10_20_records_normalized_visuals.py` exitoso; `python scripts\49_run_damiani_pilot_10_20_records_normalized_visuals.py --min-records 1 --max-records 1` exitoso; `python scripts\49_run_damiani_pilot_10_20_records_normalized_visuals.py --min-records 2 --max-records 2 --workers 2` exitoso; `python scripts\49_run_damiani_pilot_10_20_records_normalized_visuals.py` exitoso; `python -m pytest tests/test_nonlinear_sdof_bilinear.py -q`: 6 passed; `python -m pytest tests/ -q`: 206 passed, 1 skipped.
+**Outputs generados**: `selection/selected_records.csv` (20 registros), `selection/top_candidates.csv` (48 candidatos), `quality/quality_metrics_by_record.csv` (96 filas), `filter_grid/filter_grid.csv` (58 cortes), `filter_grid/filtering_parameters.csv` (1.160 filas), `response/response_long_format.csv` (52.200 filas), `response/crossings_by_record.csv`, `response/classic_limit_bias_by_record.csv`, `response/tcmin_excess_ratio_by_record.csv`, 9 figuras principales en `figures_main/`, 20 fichas en `figures_by_record/`, `report.md`, `README.md`, `manifest.csv`, `run_summary.json`, `effective_config.yaml` y `run_metadata.json`.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`; se mantiene DEC-010 y el reporte registra recomendación metodológica de escalar condicionado por casos `mu>=8`.
+**Bloqueos encontrados**: Ninguno. La corrida completa terminó con 0 warnings de solver y 0 no convergencias; se observaron 92 filas con `mu>=8` y `mu_max=8.574`.
+**Próximo paso recomendado**: Revisar visualmente los casos `mu>=8` antes de escalar a 100 registros; si se escala, mantener selección restringida, reporte de salud computacional y benchmark relativo al H5/base procesado.
+**Commit**: hito-32: generar piloto damiani normalizado
+
+## 2026-05-26 — Hito 32B — Material de presentación y captions
+**Objetivo**: Preparar material directamente reutilizable en presentación para el piloto Damiani Hito 32, incluyendo síntesis metodológica, lineamientos operativos, supuestos, captions para figuras agregadas/by-record y corrección visual de colorbars para que no tapen paneles.
+**Archivos creados**: `outputs/32_damiani_pilot_10_20_records_normalized_visuals/presentation_summary.md`, `outputs/32_damiani_pilot_10_20_records_normalized_visuals/figure_captions.md`.
+**Archivos modificados**: `scripts/49_run_damiani_pilot_10_20_records_normalized_visuals.py`, `outputs/32_damiani_pilot_10_20_records_normalized_visuals/report.md`, `outputs/32_damiani_pilot_10_20_records_normalized_visuals/README.md`, figuras agregadas en `outputs/32_damiani_pilot_10_20_records_normalized_visuals/figures_main/`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\49_run_damiani_pilot_10_20_records_normalized_visuals.py` exitoso; regeneración de figuras agregadas desde CSV existentes exitosa; `python -m pytest tests/ -q`: 206 passed, 1 skipped.
+**Outputs generados**: `presentation_summary.md` resume objetivo, selección, auditoría, grilla, respuesta estructural, supuestos, límites y resultados clave; `figure_captions.md` contiene captions para figuras 01–09 y caption genérico/específico by-record; figuras 01–09 regeneradas con colorbars externas a los paneles.
+**Decisiones registradas**: Ninguna nueva.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Usar `presentation_summary.md` como base de slides metodológicas y copiar captions desde `figure_captions.md`; si se hacen nuevas figuras, conservar la convención de colorbars fuera del área de datos.
+**Commit**: hito-32: documentar metodologia y captions
+
+## 2026-05-26 — Hito 33 — Figuras PPT-ready del avance completo
+**Objetivo**: Rehacer las figuras a presentar en PPT con notación matemática clara, letras griegas y subíndices cuando corresponde, y con codificaciones visuales alineadas con el mensaje técnico: validación del procesamiento, compatibilidad de filtros, cierre del solver EH y sensibilidad Damiani normalizada.
+**Archivos creados**: `scripts/50_make_project_advance_ppt_figures.py`, `outputs/33_project_advance_ppt_figures/`.
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\50_make_project_advance_ppt_figures.py` exitoso; `python scripts\50_make_project_advance_ppt_figures.py` exitoso; revisión visual de figuras centrales `13_response_loss_vs_eta.png`, `15_lambda_c_excess.png` y `16_ductility_vs_response_loss.png`; `python -m pytest tests/ -q`: 206 passed, 1 skipped.
+**Outputs generados**: 18 figuras PNG en `outputs/33_project_advance_ppt_figures/figures/`, `captions.md`, `manifest.csv`, `README.md`, `run_summary.json`, `effective_config.yaml` y `run_metadata.json`.
+**Decisiones registradas**: Ninguna nueva; se generó una carpeta de presentación para no sobrescribir outputs históricos de evidencia.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Usar `outputs/33_project_advance_ppt_figures/captions.md` como índice de rutas/captions para armar el PPT; mantener las figuras históricas como respaldo técnico y usar las PPT-ready para exposición.
+**Commit**: hito-33: preparar figuras ppt avance
+
+## 2026-05-26 — Hito 33B — Ajuste visual Figura 07 y captions
+**Objetivo**: Corregir la Figura 07 del paquete PPT-ready para eliminar la curva de mediana, caracterizar `f_lc` por tipo de fuente sísmica y dejar captions/justificación de zonas críticas listos para presentación.
+**Archivos creados**: Ninguno nuevo.
+**Archivos modificados**: `scripts/50_make_project_advance_ppt_figures.py`, `outputs/33_project_advance_ppt_figures/`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\50_make_project_advance_ppt_figures.py` exitoso; `python scripts\50_make_project_advance_ppt_figures.py` exitoso; revisión visual de `outputs/33_project_advance_ppt_figures/figures/07_database_flc_vs_mw.png`; `python -m pytest tests/ -q`: 206 passed, 1 skipped.
+**Outputs generados**: `outputs/33_project_advance_ppt_figures/figures/07_database_flc_vs_mw.png` regenerada sin curva de mediana y con colores por `Interface`, `Inslab`, `ShallowCrust` y `OuterRise`; `captions.md`, `manifest.csv`, `README.md`, `run_summary.json`, `effective_config.yaml` y `run_metadata.json` regenerados.
+**Decisiones registradas**: Ninguna nueva; se mantiene el paquete PPT-ready como output derivado de presentación.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Usar `captions.md` como texto base del PPT y evitar volver a agregar tendencias globales que mezclen fuentes sísmicas en la Figura 07.
+**Commit**: hito-33b: ajustar figura fuente sismica
+
+## 2026-05-26 — Hito 33C — Comparación FAS/PSa registro clave
+**Objetivo**: Agregar al paquete PPT-ready una comparación explícita para `chRID000231` entre FAS H5 procesado y reprocesado propio, junto con comparación de forma normalizada de `PSa(T_n)`.
+**Archivos creados**: Ninguno nuevo; se agrega una figura al output existente `outputs/33_project_advance_ppt_figures/`.
+**Archivos modificados**: `scripts/50_make_project_advance_ppt_figures.py`, `outputs/33_project_advance_ppt_figures/`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\50_make_project_advance_ppt_figures.py` exitoso; `python scripts\50_make_project_advance_ppt_figures.py` exitoso; revisión visual de `outputs/33_project_advance_ppt_figures/figures/19_record_chRID000231_fas_psa_h5_vs_own.png`; `python -m pytest tests/ -q`: 206 passed, 1 skipped.
+**Outputs generados**: `outputs/33_project_advance_ppt_figures/figures/19_record_chRID000231_fas_psa_h5_vs_own.png`; `manifest.csv`, `captions.md`, `README.md`, `run_summary.json`, `effective_config.yaml` y `run_metadata.json` regenerados. El manifest queda con 19 figuras.
+**Decisiones registradas**: Ninguna nueva; la comparación usa CSV fuente ya generados por el cierre Hito 3E para no reprocesar señales ni modificar outputs históricos.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Incluir la Figura 19 después de la ficha `chRID000231` para conectar validación de señal/espectro con la sensibilidad Damiani.
+**Commit**: hito-33c: agregar comparacion fas psa clave
+
+## 2026-05-26 — Hito 33D — SNR agregado registros considerados
+**Objetivo**: Agregar al paquete PPT-ready una figura de SNR agregado para los registros considerados en el piloto Damiani, mostrando `P16`, mediana y `P84`, con línea segmentada en SNR=3.
+**Archivos creados**: Ninguno nuevo; se agrega una figura y CSV fuente al output existente `outputs/33_project_advance_ppt_figures/`.
+**Archivos modificados**: `scripts/50_make_project_advance_ppt_figures.py`, `outputs/33_project_advance_ppt_figures/`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\50_make_project_advance_ppt_figures.py` exitoso; `python scripts\50_make_project_advance_ppt_figures.py` exitoso; revisión visual de `outputs/33_project_advance_ppt_figures/figures/20_selected_records_snr_percentiles.png`; `python -m pytest tests/ -q`: 206 passed, 1 skipped.
+**Outputs generados**: `outputs/33_project_advance_ppt_figures/figures/20_selected_records_snr_percentiles.png`; `outputs/33_project_advance_ppt_figures/data/20_selected_records_snr_curves_long.csv`; `outputs/33_project_advance_ppt_figures/data/20_selected_records_snr_percentiles.csv`; `manifest.csv`, `captions.md`, `README.md`, `run_summary.json`, `effective_config.yaml` y `run_metadata.json` regenerados. El manifest queda con 20 figuras.
+**Decisiones registradas**: Ninguna nueva; el SNR se calcula solo como diagnóstico de presentación desde H5 raw y ventanas H5, sin cambiar el flujo principal ni la selección Damiani.
+**Bloqueos encontrados**: Ninguno.
+**Próximo paso recomendado**: Usar la Figura 20 para justificar que la muestra considerada opera ampliamente sobre el umbral SNR=3 en la banda relevante.
+**Commit**: hito-33d: agregar snr agregado
+
+## 2026-05-26 — Hito 33E — SNR por bins de magnitud
+**Objetivo**: Agregar una figura comparativa de SNR para tres casos de magnitud: registros de buena calidad `M_w=5.0–5.3`, registros disponibles de buena calidad `M_w=6.8–7.1` y el grupo alto usado en Hito 32.
+**Archivos creados**: Ninguno nuevo; se agrega una figura y CSV fuente al output existente `outputs/33_project_advance_ppt_figures/`.
+**Archivos modificados**: `scripts/50_make_project_advance_ppt_figures.py`, `outputs/33_project_advance_ppt_figures/`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\50_make_project_advance_ppt_figures.py` exitoso; `python scripts\50_make_project_advance_ppt_figures.py` exitoso; revisión visual de `outputs/33_project_advance_ppt_figures/figures/21_snr_percentiles_by_mw_bin.png`; `python -m pytest tests/ -q`: 206 passed, 1 skipped.
+**Outputs generados**: `outputs/33_project_advance_ppt_figures/figures/21_snr_percentiles_by_mw_bin.png`; `outputs/33_project_advance_ppt_figures/data/21_snr_mw_bin_selected_records.csv`; `outputs/33_project_advance_ppt_figures/data/21_snr_mw_bin_curves_long.csv`; `outputs/33_project_advance_ppt_figures/data/21_snr_mw_bin_percentiles.csv`; `manifest.csv`, `captions.md`, `README.md`, `run_summary.json`, `effective_config.yaml` y `run_metadata.json` regenerados. El manifest queda con 21 figuras.
+**Decisiones registradas**: Ninguna nueva; la selección de bins usa auditoría diagnóstica de calidad sobre H5 procesado y no modifica la selección ni el flujo Damiani principal.
+**Bloqueos encontrados**: El bin `M_w=6.8–7.1` solo entrega 12 registros ACCEPT bajo los criterios disponibles; se reporta explícitamente en la figura/CSV en vez de relajar calidad.
+**Próximo paso recomendado**: Si se requiere balancear exactamente 20 registros por bin, ampliar el rango intermedio o relajar criterios con justificación explícita.
+**Commit**: hito-33e: comparar snr por magnitud
