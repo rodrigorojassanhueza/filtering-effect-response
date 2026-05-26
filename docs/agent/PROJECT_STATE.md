@@ -1,20 +1,20 @@
 # Estado del Proyecto
 *Generado automáticamente por scripts/agent_state.py*
 
-- **Fecha**: 2026-05-26 03:29:06
+- **Fecha**: 2026-05-26 04:06:52
 - **Python**: 3.13.9
 - **Branch**: main
-- **HEAD**: '7f3abb5b076f5c0711c11ff63f5e3af9d4cdf7d8'
+- **HEAD**: '66585387aa9a5218d3860b3e4bb827e10fcbac4c'
 
 ## Últimos 3 Commits
 ```text
+6658538 Piloto 1B Damiani
 7f3abb5 Cierre rÃ©pluca base de datos
 b4cac55 Criterios de comparaciones H5
-bef1f86 Merge branch 'main' of https://github.com/rodrigorojassanhueza/efecto_filtrado_respuesta
 ```
 
 ## Última Sesión
-## 2026-05-26 — Hito 4A.piloto 1B — Damiani grilla densa 1 registro
+## 2026-05-26 — Hito 4A.piloto 1C — Damiani no lineal bilineal 1 registro
 
 ## Tests Descubiertos
 ```text
@@ -220,5 +220,5 @@ tests/test_window_audit.py::test_compute_s_end_cav80_returns_expected_time_for_c
 tests/test_window_audit.py::test_compute_window_quality_metrics_flags_invalid_windows
 tests/test_window_audit.py::test_compute_window_quality_metrics_good_noise
 
-201 tests collected in 1.32s
+201 tests collected in 1.26s
 ```

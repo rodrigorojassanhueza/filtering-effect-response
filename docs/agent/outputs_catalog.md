@@ -44,6 +44,8 @@
 
 | `outputs/29_damiani_pilot_1b_dense_grid/` | ACTIVO | `scripts/46_run_damiani_pilot_1b_dense_grid.py` | Refinamiento aislado del piloto Damiani de 1 registro reutilizando obligatoriamente `chRID000231`, sin re-selección ni cambios al flujo principal. Genera una grilla densa de 50 valores lineales en `T_C` entre 50.0 s y 1.43 s, agrega los 8 puntos discretos del piloto 28, recalcula respuesta SDOF elástica Nigam-Jennings 5% para E/N y T=0.5, 1, 2, 3, 4 s, calcula métrica horizontal GM, cruces `theta_R=0.9` con brackets e interpolación lineal en `log(T_C)`, verificación de unidades, figuras limpias y `report.md`. Corrida actual: 58 puntos de grilla, 580 filas de respuesta componente, 290 filas GM, cruces relativos para T=2, 3 y 4 s; T=0.5 y 1.0 s no caen bajo 0.9 en E/N/GM. |
 
+| `outputs/30_damiani_pilot_1c_nonlinear_bilinear/` | ACTIVO | `scripts/47_run_damiani_pilot_1c_nonlinear_bilinear.py` | Piloto Damiani no lineal aislado para el mismo registro `chRID000231` y la misma grilla densa de `outputs/29`, sin escalar a 100 registros ni modificar el flujo principal. Implementa SDOF bilineal elastic-hardening cinemático no degradante con `alpha=0.03`, Newmark average acceleration y Newton-Raphson; define `Fy`/`dy` desde el benchmark elástico de Piloto 1B para `R=2,4`; genera respuesta componente, GM horizontal, cruces `theta_R=0.9`, validación del solver, figuras de degradación/ductilidad/histéresis y reporte. Corrida actual: 1160 filas componente, 580 filas GM, 30 cruces, validación PASS, 0 no convergencias, 0 flags `mu>=8`, `mu_max=6.939`. |
+
 ## Outputs históricos (evidencia, no inputs)
 
 Marcados como "do-not-touch" generados en validaciones previas (Hito 2.5/2.6):

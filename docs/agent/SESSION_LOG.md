@@ -417,3 +417,14 @@
 **Próximo paso recomendado**: Antes de escalar a 100 registros, congelar la política de filtro/interpolación y agregar pruebas unitarias para cruces `theta_R`; escalar primero elástico salvo que se incorpore un solver EH validado.
 **Commit**: hito-4a: densificar piloto damiani
 
+## 2026-05-26 — Hito 4A.piloto 1C — Damiani no lineal bilineal 1 registro
+**Objetivo**: Agregar respuesta no lineal SDOF con histéresis bilineal elastic-hardening al piloto Damiani de 1 registro, reutilizando `chRID000231`, la grilla densa de `outputs/29` y la lógica de degradación relativa, sin escalar a 100 registros, sin IMK y sin modificar el flujo principal.
+**Archivos creados**: `scripts/47_run_damiani_pilot_1c_nonlinear_bilinear.py`, `outputs/30_damiani_pilot_1c_nonlinear_bilinear/`.
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\47_run_damiani_pilot_1c_nonlinear_bilinear.py` exitoso; `python scripts\47_run_damiani_pilot_1c_nonlinear_bilinear.py` exitoso; `python -m pytest tests/ -q`: 200 passed, 1 skipped; verificación local de archivos/columnas requeridas: sin faltantes.
+**Outputs generados**: `filter_grid/filter_grid.csv` copiado desde `outputs/29`; `response/nonlinear_bilinear_sdof_response_dense.csv` (1160 filas), `response/nonlinear_bilinear_horizontal_gm.csv` (580 filas), `response/nonlinear_theta_crossings_0p9.csv` (30 filas), `validation/nonlinear_solver_validation.md`, figuras obligatorias, CSV fuente de figuras, `report.md`, `README.md`, `manifest.csv`, `run_summary.json`, `effective_config.yaml` y `run_metadata.json`. Corrida actual: solver validado PASS, 0 no convergencias, 0 advertencias, 0 flags `mu>=8`, `mu_max=6.939`.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`; el solver EH queda local y aislado al piloto 1C.
+**Bloqueos encontrados**: Ninguno; la comparación elástica de validación usa tolerancia explícita porque Newmark y Nigam-Jennings no son integradores idénticos.
+**Próximo paso recomendado**: Revisar manualmente los lazos histeréticos y escalar primero a una muestra no lineal controlada de 20–30 registros antes de considerar 100 registros o IMK.
+**Commit**: hito-4a: agregar piloto damiani no lineal bilineal
+
