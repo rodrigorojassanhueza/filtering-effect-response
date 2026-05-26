@@ -373,3 +373,47 @@
 **Próximo paso recomendado**: Usar `outputs/19_hito_3e_validation_closure/hito3e_visual_check_selection.csv` como selección top-PGA válida para Hito 4A, y no reutilizar selecciones antiguas de 100 registros que incluyan restringidos.
 **Commit**: hito-3e: restringir flujo top pga
 
+## 2026-05-26 — Hito 3E.1 — Gráfico FLC global base de datos
+**Objetivo**: Generar un gráfico global de `f_lc` de la base de datos contra magnitud para todos los registros del índice maestro, con eje x `Mw` y eje y `f_lc`.
+**Archivos creados**: `scripts/44_plot_database_flc_all_records.py`, `outputs/27_flc_database_all_records/`.
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `python -m compileall scripts\44_plot_database_flc_all_records.py` exitoso; `python scripts\44_plot_database_flc_all_records.py` exitoso; `python -m pytest tests/ -q`: 200 passed, 1 skipped.
+**Outputs generados**: `fig_flc_database_vs_mw_all_records` en PNG/PDF/CSV usando `LowFrec_Filter_Hz_` como fuente; `database_flc_record_summary.csv`; `database_flc_components_long.csv`; `flc_database_all_records_manifest.csv`; `flc_database_all_records_report.md`; `README.md`; `effective_config.yaml`; `run_metadata.json`. Se leyeron 43.050 registros, se graficaron 42.928 con `Mw` finito y `f_lc` positivo, y quedaron 128.717/129.150 componentes graficables.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`; el gráfico usa la mediana N/E/Z por registro solo como agregación visual y conserva valores por componente en CSV.
+**Bloqueos encontrados**: 122 registros no tienen `f_lc` positivo graficable o `Mw` finito en el índice maestro.
+**Próximo paso recomendado**: Si se requiere ver densidad de puntos superpuestos, agregar una versión con conteo por celda discreta (`Mw`, `f_lc`) sin alterar el CSV fuente.
+**Commit**: hito-3e: graficar flc base datos
+
+## 2026-05-26 — Hito 3E.1 — Gráfico FLC global por componente
+**Objetivo**: Cambiar el gráfico global de `f_lc` vs `Mw` para usar un punto por componente N/E/Z, sin mediana por registro.
+**Archivos creados**: Ninguno.
+**Archivos modificados**: `scripts/44_plot_database_flc_all_records.py`, `outputs/27_flc_database_all_records/`, `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`.
+**Tests**: `python -m compileall scripts\44_plot_database_flc_all_records.py` exitoso; `python scripts\44_plot_database_flc_all_records.py` exitoso; `python -m pytest tests/ -q`: 200 passed, 1 skipped.
+**Outputs generados**: `fig_flc_database_vs_mw_all_records` regenerado en PNG/PDF/CSV con 128.717 puntos componente-registro (42.925 N, 42.919 E, 42.873 Z) y 42.928 registros con al menos un componente graficado. El CSV de figura incluye `component`, `f_lc_database_hz`, `Mw` exacto y `Mw_plot` con jitter visual.
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`; se conserva `LowFrec_Filter_Hz_` como fuente y se elimina la agregación por mediana para la figura principal.
+**Bloqueos encontrados**: 433 componentes no son graficables por `f_lc` no positivo/no finito o `Mw` no finito.
+**Próximo paso recomendado**: Si el solapamiento visual sigue siendo alto, generar una variante adicional con conteo por celda (`Mw`, `f_lc`, `component`) sin reemplazar el CSV punto-a-punto.
+**Commit**: hito-3e: graficar flc por componente
+
+## 2026-05-26 — Hito 4A.piloto — Piloto Damiani 1 registro
+**Objetivo**: Implementar un piloto mínimo, aislado y reproducible para seleccionar 1 registro horizontal de alta calidad y evaluar sensibilidad de respuesta SDOF elástica frente a degradación progresiva del low-cut filter, sin modificar el flujo principal.
+**Archivos creados**: `scripts/45_run_damiani_pilot_1_record.py`, `outputs/28_damiani_pilot_1_record/`.
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\45_run_damiani_pilot_1_record.py` exitoso; `python scripts\45_run_damiani_pilot_1_record.py` exitoso; `python -m pytest tests/ -q`: 200 passed, 1 skipped.
+**Outputs generados**: `top20_candidates.csv`, `selected_record.json`, `selected_record_summary.md`, `quality_metrics.csv`, `quality_report.md`, `degradation_filter_cases.csv`, `elastic_sdof_response.csv`, `elastic_theta_summary.csv`, figuras `quality_timeseries.png`, `selected_record_acc_vel_disp.png`, `selected_record_fas_degradation.png`, `elastic_theta_vs_TC.png`, `elastic_theta_vs_flc.png`, `nonlinear_eh_sdof_response_status.md`, `report.md`, `README.md`, manifest, configuración efectiva y metadata de corrida. Registro seleccionado: `chRID000231` (`20100227063515_ANGO01R`, Mw 8.8, Interface, `PGA_Hmax=0.927 g`, `f_lc_H=0.02 Hz`).
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`; se aplican DEC-006 para nombres ordinales y DEC-009 para excluir `RecordID` restringidos antes del ranking top-PGA.
+**Bloqueos encontrados**: No se implementó respuesta no lineal EH porque el repositorio no contiene un solver SDOF no lineal validado; queda documentado como pendiente para evitar improvisar un integrador no verificado.
+**Próximo paso recomendado**: Revisar visualmente el reporte y, si se acepta el enfoque, definir un solver no lineal validado antes de escalar a un piloto de 100 registros.
+**Commit**: hito-4a: implementar piloto damiani
+
+## 2026-05-26 — Hito 4A.piloto 1B — Damiani grilla densa 1 registro
+**Objetivo**: Refinar el piloto Damiani de 1 registro manteniendo `chRID000231`, con grilla densa en `T_C`, cruces `theta_R=0.9` por brackets/interpolación y métrica horizontal GM, sin modificar el flujo principal ni implementar análisis masivo/no lineal.
+**Archivos creados**: `scripts/46_run_damiani_pilot_1b_dense_grid.py`, `outputs/29_damiani_pilot_1b_dense_grid/`.
+**Archivos modificados**: `docs/agent/outputs_catalog.md`, `docs/agent/SESSION_LOG.md`, `docs/agent/PROJECT_STATE.md`.
+**Tests**: `python -m compileall scripts\46_run_damiani_pilot_1b_dense_grid.py` exitoso; `python scripts\46_run_damiani_pilot_1b_dense_grid.py` exitoso; `python -m pytest tests/ -q`: 200 passed, 1 skipped; check local de columnas/figuras requeridas: `acceptance_columns_and_files_ok`.
+**Outputs generados**: `filter_grid/filter_grid.csv`, `filter_grid/filtering_parameters.csv`, `validation/sdof_units_check.md`, `response/elastic_sdof_response_dense.csv`, `response/elastic_sdof_response_horizontal_gm.csv`, `response/theta_crossings_0p9.csv`, figuras limpias `selected_record_acc_vel_disp_clean.png`, `selected_record_fas_degradation_dense.png`, `elastic_theta_vs_flc_dense_components.png`, `elastic_theta_vs_TC_dense_components.png`, `elastic_theta_vs_TC_horizontal_GM.png`, `TC_MIN_relative_vs_T.png`, `report.md`, `README.md`, manifest, configuración efectiva y metadata de corrida. Grilla final: 58 puntos (50 densos + 8 puntos originales sin duplicados).
+**Decisiones registradas**: Ninguna nueva en `DECISIONS.md`; se aplica DEC-006 para script/output ordinal y se conserva la advertencia de benchmark relativo.
+**Bloqueos encontrados**: Ninguno; la implementación mantiene el filtrado adicional en dominio de frecuencia como aproximación práctica documentada del piloto y no incorpora solver no lineal EH.
+**Próximo paso recomendado**: Antes de escalar a 100 registros, congelar la política de filtro/interpolación y agregar pruebas unitarias para cruces `theta_R`; escalar primero elástico salvo que se incorpore un solver EH validado.
+**Commit**: hito-4a: densificar piloto damiani
+
