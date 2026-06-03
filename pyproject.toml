@@ -3,13 +3,13 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "efecto-filtrado"
+name = "filtering-effect"
 version = "0.1.0"
-description = "Arquitectura reproducible para estudiar efecto del filtrado en registros sismicos chilenos."
+description = "Reproducible architecture for studying filtering effects in Chilean seismic records."
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 authors = [
-  { name = "Proyecto efecto filtrado" }
+  { name = "Filtering Effect Project" }
 ]
 dependencies = [
   "numpy",

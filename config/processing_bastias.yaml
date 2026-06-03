@@ -4,13 +4,13 @@ component_processing: true
 
 pipeline_modes:
   h5_validation:
-    description: "Validacion contra señales y metadatos H5 existentes."
+    description: "Validation against existing H5 signals and metadata."
     arrival_source: h5_metadata
     filter_source: h5_reported
     trace_scope: auto
     compare_against_h5_processed: true
   methodological:
-    description: "Ruta metodologica 2026 sin usar filtros H5 reportados."
+    description: "2026 methodological route without H5-reported filters."
     arrival_source: h5_metadata
     filter_source: snr_recomputed
     trace_scope: full_record
@@ -18,13 +18,13 @@ pipeline_modes:
     use_h5_reported_filters: false
     rotd_enabled: false
   database_validation_h5:
-    description: "Validacion contra señales y metadatos H5 existentes."
+    description: "Validation against existing H5 signals and metadata."
     arrival_source: h5_metadata
     filter_source: h5_reported
     trace_scope: auto
     compare_against_h5_processed: true
   methodological_replication_2026:
-    description: "Ruta metodologica 2026 sin usar filtros H5 reportados."
+    description: "2026 methodological route without H5-reported filters."
     arrival_source: h5_metadata
     filter_source: snr_recomputed
     trace_scope: full_record
@@ -33,7 +33,7 @@ pipeline_modes:
     rotd_enabled: false
 
 arrivals:
-  source_for_hito_3e: h5_metadata
+  source_for_milestone_3e: h5_metadata
   external_estimator_fallback: none
   required_metadata:
     - NoiseStart
@@ -93,8 +93,8 @@ filter:
   type: "butterworth"
   order: 4
   acausal: true
-  implementation: "frequency_domain"
-  implementation_reference: "frequency_domain"
+  implementstion: "frequency_domain"
+  implementstion_reference: "frequency_domain"
   domain_reference: "frequency_domain"
   low_cut_source: "snr_component_by_component"
   high_cut_source: "nyquist_checked_against_theoretical_shape"
@@ -332,8 +332,8 @@ integrated_processing_audit:
     source_files:
       - outputs/03_flc_causal_diagnostics/flc_discrepancy_classification.csv
       - outputs/02_flc_multi_record_diagnostics/flc_multi_record_summary.csv
-      - data_index/selected_pilot_100.csv
-    representative_cases:
+      - data/index/selected_pilot_100.csv
+    representstive_cases:
       include_largest_recomputed_below_h5: true
       include_largest_recomputed_above_h5: true
       include_near_match: true

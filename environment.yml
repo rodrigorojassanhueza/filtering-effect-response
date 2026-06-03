@@ -1,4 +1,4 @@
-name: efecto_filtrado
+name: filtering_effect
 channels:
   - conda-forge
 dependencies:

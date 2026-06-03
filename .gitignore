@@ -42,3 +42,20 @@ AGENTS.override.md
 .antigravitycli/
 credenciales/
 secrets/
+
+# Project policy: keep generated/non-code artifacts out of git
+/docs/
+!/README.md
+/AGENTS.md
+/CLAUDE.md
+/scripts/hooks/
+/data/index/*.csv
+/data/index/*.json
+/data/index/*.parquet
+/data/index/*.xlsx
+# Local AI-agent configuration and state
+/.agents/
+/.claude/
+/.codex/
+
+/scripts/documentation/agent_state.py

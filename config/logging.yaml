@@ -9,7 +9,7 @@ handlers:
     formatter: standard
     level: INFO
 loggers:
-  efecto_filtrado:
+  filtering_effect:
     level: INFO
     handlers:
       - console
