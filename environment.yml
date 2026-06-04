@@ -15,3 +15,6 @@ dependencies:
   - jupyter
   - pytest
   - pytest-cov
+  - pip
+  - pip:
+      - snakemake==9.22.0

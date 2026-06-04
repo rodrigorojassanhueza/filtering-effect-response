@@ -28,6 +28,12 @@ Development and validation libraries:
 - ipykernel
 - jupyter
 
+Optional workflow orchestration:
+
+- snakemake==9.22.0
+
+Snakemake is declared in `environment.yml` as an exact pip dependency inside the Conda environment. It is not required for package imports, but it is required to execute or dry-run the optional `workflow/Snakefile` orchestration layer.
+
 ## Environment Files
 
 - `environment.yml` defines the Conda environment used by this project.
@@ -41,4 +47,12 @@ conda activate filtering_effect
 pip install -e .
 python --version
 python -m pytest tests/
+```
+
+For an existing environment, update the declared workflow dependency with:
+
+```powershell
+conda env update -f environment.yml
+conda activate filtering_effect
+snakemake --version
 ```
