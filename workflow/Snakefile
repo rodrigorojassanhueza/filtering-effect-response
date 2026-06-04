@@ -1,0 +1,292 @@
+"""Snakemake orchestration layer for the filtering-effect pipeline.
+
+The workflow wraps existing scripts. Safe targets run smoke checks and tests;
+scientific targets require explicit opt-in through ``--config allow_science=true``.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+import os
+import subprocess
+
+
+configfile: "workflow/config.yaml"
+
+
+def _parse_allow_science(value) -> bool:
+    if value is True:
+        return True
+    if value in (False, None):
+        return False
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized == "true":
+            return True
+        if normalized in {"false", "0", "no", "off", ""}:
+            return False
+    raise ValueError("workflow config 'allow_science' must be true or false.")
+
+
+PYTHON = str(config.get("python", "python"))
+SAFE_OUTPUT_DIR = Path(config.get("safe_output_dir", "outputs/_dryrun/snakemake"))
+ALLOW_SCIENCE = _parse_allow_science(config.get("allow_science", False))
+
+
+def marker(name: str) -> str:
+    return str(SAFE_OUTPUT_DIR / f"{name}.ok")
+
+
+def log_marker(name: str) -> str:
+    return str(SAFE_OUTPUT_DIR / "logs" / f"{name}.log")
+
+
+def write_marker(path: str, message: str = "ok") -> None:
+    marker_path = Path(path)
+    if not marker_path.as_posix().startswith(SAFE_OUTPUT_DIR.as_posix()):
+        raise ValueError(f"Unsafe Snakemake marker path: {marker_path}")
+    marker_path.parent.mkdir(parents=True, exist_ok=True)
+    marker_path.write_text(f"{message}\n", encoding="utf-8")
+
+
+def run_command(command: list[str], log_path: str | None = None) -> None:
+    env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    if log_path is None:
+        subprocess.run(command, check=True, env=env)
+        return
+    log_file = Path(log_path)
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    with log_file.open("a", encoding="utf-8") as handle:
+        handle.write(f"$ {' '.join(command)}\n")
+        subprocess.run(command, check=True, env=env, stdout=handle, stderr=subprocess.STDOUT)
+        handle.write("\n")
+
+
+def configured_command(command: list[str]) -> list[str]:
+    return [PYTHON if str(part) == "{python}" else str(part) for part in command]
+
+
+def run_configured_command(name: str, log_path: str | None = None) -> None:
+    commands = config.get("real_commands", {}).get(name, [])
+    if not commands:
+        raise ValueError(f"No command configured for real target: {name}")
+    for command in commands:
+        run_command(configured_command(command), log_path=log_path)
+
+
+def require_science_enabled(rule_name: str) -> bool:
+    if not ALLOW_SCIENCE:
+        raise ValueError(
+            f"Target '{rule_name}' can write scientific outputs or depend on real datasets. "
+            "Re-run the explicit target with --config allow_science=true after reviewing workflow/config.yaml."
+        )
+    return True
+
+
+rule all:
+    input:
+        marker("dryrun_pipeline")
+
+
+rule smoke:
+    input:
+        marker("smoke_imports"),
+        marker("validate_paths"),
+        marker("dec009_regression"),
+        marker("docs_check")
+
+
+rule tests:
+    input:
+        marker("tests_unit")
+
+
+rule dryrun:
+    input:
+        marker("dryrun_pipeline")
+
+
+rule smoke_imports:
+    output:
+        marker("smoke_imports")
+    log:
+        log_marker("smoke_imports")
+    run:
+        run_command([PYTHON, "-m", "pytest", "tests/workflows/test_script_import_smoke.py", "-p", "no:cacheprovider", "-q"], log_path=log[0])
+        write_marker(output[0], "smoke imports passed")
+
+
+rule tests_unit:
+    output:
+        marker("tests_unit")
+    log:
+        log_marker("tests_unit")
+    run:
+        targets = list(config.get("safe_pytest_targets", []))
+        run_command([PYTHON, "-m", "pytest", *targets, "-p", "no:cacheprovider", "-q"], log_path=log[0])
+        write_marker(output[0], "safe pytest subset passed")
+
+
+rule validate_paths:
+    output:
+        marker("validate_paths")
+    log:
+        log_marker("validate_paths")
+    run:
+        run_command(
+            [
+                PYTHON,
+                "-m",
+                "pytest",
+                "tests/validation/test_paths.py",
+                "tests/validation/test_source_mutation_safety.py",
+                "-p",
+                "no:cacheprovider",
+                "-q",
+            ],
+            log_path=log[0],
+        )
+        write_marker(output[0], "path and source-mutation safety tests passed")
+
+
+rule dec009_regression:
+    output:
+        marker("dec009_regression")
+    log:
+        log_marker("dec009_regression")
+    run:
+        run_command([PYTHON, "-m", "pytest", "tests/validation/test_restrictions_dec009.py", "-p", "no:cacheprovider", "-q"], log_path=log[0])
+        write_marker(output[0], "DEC-009 regression tests passed")
+
+
+rule docs_check:
+    output:
+        marker("docs_check")
+    log:
+        log_marker("docs_check")
+    run:
+        run_command([PYTHON, "-m", "pytest", "tests/documentation/test_output_documentation.py", "-p", "no:cacheprovider", "-q"], log_path=log[0])
+        write_marker(output[0], "documentation tests passed")
+
+
+rule dryrun_pipeline:
+    input:
+        marker("smoke_imports"),
+        marker("validate_paths"),
+        marker("dec009_regression"),
+        marker("docs_check")
+    output:
+        marker("dryrun_pipeline")
+    log:
+        log_marker("dryrun_pipeline")
+    run:
+        Path(log[0]).parent.mkdir(parents=True, exist_ok=True)
+        Path(log[0]).write_text("safe workflow checks completed\n", encoding="utf-8")
+        write_marker(output[0], "safe workflow checks completed")
+
+
+rule docs_catalog:
+    output:
+        marker("docs_catalog")
+    log:
+        log_marker("docs_catalog")
+    run:
+        run_command([PYTHON, "scripts/documentation/24_document_project_outputs.py"], log_path=log[0])
+        write_marker(output[0], "output documentation regenerated")
+
+
+rule inventory:
+    output:
+        marker("real_targets/inventory")
+    log:
+        log_marker("real_targets_inventory")
+    params:
+        science_enabled=lambda wildcards: require_science_enabled("inventory")
+    run:
+        run_configured_command("inventory", log_path=log[0])
+        write_marker(output[0], "inventory target completed")
+
+
+rule selection:
+    input:
+        marker("real_targets/inventory")
+    output:
+        marker("real_targets/selection")
+    log:
+        log_marker("real_targets_selection")
+    params:
+        science_enabled=lambda wildcards: require_science_enabled("selection")
+    run:
+        run_configured_command("selection", log_path=log[0])
+        write_marker(output[0], "selection target completed")
+
+
+rule process_bastias:
+    input:
+        marker("real_targets/selection")
+    output:
+        marker("real_targets/process_bastias")
+    log:
+        log_marker("real_targets_process_bastias")
+    params:
+        science_enabled=lambda wildcards: require_science_enabled("process_bastias")
+    run:
+        run_configured_command("process_bastias", log_path=log[0])
+        write_marker(output[0], "process_bastias target completed")
+
+
+rule validation:
+    input:
+        marker("real_targets/process_bastias")
+    output:
+        marker("real_targets/validation")
+    log:
+        log_marker("real_targets_validation")
+    params:
+        science_enabled=lambda wildcards: require_science_enabled("validation")
+    run:
+        run_configured_command("validation", log_path=log[0])
+        write_marker(output[0], "validation target completed")
+
+
+rule diagnostics:
+    input:
+        marker("real_targets/validation")
+    output:
+        marker("real_targets/diagnostics")
+    log:
+        log_marker("real_targets_diagnostics")
+    params:
+        science_enabled=lambda wildcards: require_science_enabled("diagnostics")
+    run:
+        run_configured_command("diagnostics", log_path=log[0])
+        write_marker(output[0], "diagnostics target completed")
+
+
+rule hito3e1:
+    input:
+        marker("real_targets/diagnostics")
+    output:
+        marker("real_targets/hito3e1")
+    log:
+        log_marker("real_targets_hito3e1")
+    params:
+        science_enabled=lambda wildcards: require_science_enabled("hito3e1")
+    run:
+        run_configured_command("hito3e1", log_path=log[0])
+        write_marker(output[0], "restricted top-PGA workflow target completed")
+
+
+rule r_mu_pilot_N:
+    input:
+        marker("real_targets/hito3e1")
+    output:
+        marker("real_targets/r_mu_pilot_N")
+    log:
+        log_marker("real_targets_r_mu_pilot_N")
+    params:
+        science_enabled=lambda wildcards: require_science_enabled("r_mu_pilot_N")
+    run:
+        run_configured_command("r_mu_pilot_N", log_path=log[0])
+        write_marker(output[0], "R_mu pilot N target completed")

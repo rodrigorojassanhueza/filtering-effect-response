@@ -26,6 +26,7 @@ if str(_SRC_DIR) not in _sys.path:
     _sys.path.insert(0, str(_SRC_DIR))
 
 from filtering_effect.cli.common import PROJECT_ROOT, add_config_arguments, load_config_from_args, save_direct_run_artifacts
+from filtering_effect.core.database.restrictions import load_restricted_record_ids
 from filtering_effect.io.h5_reader import get_h5_record_summary, read_h5_signal
 from filtering_effect.processing.fas import compute_fas
 from filtering_effect.processing.snr import compute_snr
@@ -1086,18 +1087,14 @@ def _attach_h5_availability_for_selection(records: pd.DataFrame, h5_index: pd.Da
 
 
 def _load_restricted_record_ids_for_selection() -> set[str]:
-    paths = [
-        _project_path("outputs/25_hito_3e1_h5_inconsistency_inventory/h5_cutoff_blocking_cases.csv"),
-        _project_path("outputs/19_hito_3e_validation_closure/hito3e_records_excluded_or_requires_review.csv"),
+    return load_restricted_record_ids(_dec009_restriction_paths(), allow_missing=False)
+
+
+def _dec009_restriction_paths() -> list[Path]:
+    return [
+        _project_path("outputs/diagnostics/25_hito_3e1_h5_inconsistency_inventory/h5_cutoff_blocking_cases.csv"),
+        _project_path("outputs/validation/19_hito_3e_validation_closure/hito3e_records_excluded_or_requires_review.csv"),
     ]
-    record_ids: set[str] = set()
-    for path in paths:
-        if not path.exists():
-            continue
-        frame = pd.read_csv(path, low_memory=False)
-        if "RecordID" in frame:
-            record_ids.update(frame["RecordID"].dropna().astype(str).str.strip())
-    return record_ids
 
 
 def _has_components(value: Any, components: list[str]) -> bool:

@@ -98,11 +98,47 @@ def test_top_pga_selection_excludes_restricted_before_ranking(tmp_path: Path) ->
     assert excluded["RecordID"].tolist() == ["blocked"]
 
 
+def test_project_advance_selection_requires_dec009_lists(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    module = _load_script50()
+
+    monkeypatch.setattr(module, "_dec009_restriction_paths", lambda: [tmp_path / "missing.csv"])
+
+    with pytest.raises(FileNotFoundError):
+        module._load_restricted_record_ids_for_selection()
+
+
+def test_r_mu_n_runner_restriction_loader_requires_existing_lists(tmp_path: Path) -> None:
+    module = _load_script53()
+
+    with pytest.raises(FileNotFoundError):
+        module._load_dec009_restricted_record_ids([tmp_path / "missing.csv"])
+
+
+def test_r_mu_n_runner_revalidates_reused_selection() -> None:
+    module = _load_script53()
+    selection = pd.DataFrame({"RecordID": ["allowed", "blocked"]})
+
+    with pytest.raises(ValueError, match="blocked"):
+        module._validate_dec009_selection(selection, {"blocked"}, context="synthetic R_mu N source selection")
+
+
+def _load_script50():
+    return _load_script(Path("scripts/figures/50_make_project_advance_ppt_figures.py"), "script50_dec009_test")
+
+
+def _load_script53():
+    return _load_script(Path("scripts/scaling/53_run_r_mu_sensitivity_pilot_N.py"), "script53_dec009_test")
+
+
 def _load_script37():
-    path = Path("scripts/validation/37_regenerate_milestone_3e1_visual_checks.py").resolve()
+    return _load_script(Path("scripts/validation/37_regenerate_milestone_3e1_visual_checks.py"), "script37_dec009_test")
+
+
+def _load_script(script_path: Path, module_name: str):
+    path = script_path.resolve()
     sys.path.insert(0, str(path.parent))
     try:
-        spec = importlib.util.spec_from_file_location("script37_dec009_test", path)
+        spec = importlib.util.spec_from_file_location(module_name, path)
         assert spec is not None
         assert spec.loader is not None
         module = importlib.util.module_from_spec(spec)

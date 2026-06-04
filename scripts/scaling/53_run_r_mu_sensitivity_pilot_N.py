@@ -41,6 +41,7 @@ if str(_SRC_DIR) not in _sys.path:
     _sys.path.insert(0, str(_SRC_DIR))
 
 from filtering_effect.cli.common import PROJECT_ROOT, add_config_arguments, load_config_from_args
+from filtering_effect.core.database.restrictions import assert_no_restricted_record_ids, load_restricted_record_ids
 from filtering_effect.damiani_sensitivity.pilot_common import load_record_signals as _load_common_record_signals
 
 
@@ -48,6 +49,10 @@ SOURCE_E_OUTPUT_DEFAULT = PROJECT_ROOT / "outputs" / "35_r_mu_sensitivity_pilot"
 SOURCE_FILTER_GRID_DEFAULT = PROJECT_ROOT / "outputs" / "32_damiani_pilot_10_20_records_normalized_visuals" / "filter_grid" / "filter_grid.csv"
 RUNNER_49_DEFAULT = PROJECT_ROOT / "scripts" / "scaling" / "49_run_damiani_pilot_10_20_records_normalized_visuals.py"
 RUNNER_51_DEFAULT = PROJECT_ROOT / "scripts" / "scaling" / "51_run_r_mu_sensitivity_pilot.py"
+H5_BLOCKING_DEFAULT = PROJECT_ROOT / "outputs" / "diagnostics" / "25_hito_3e1_h5_inconsistency_inventory" / "h5_cutoff_blocking_cases.csv"
+REVIEW_EXCLUSIONS_DEFAULT = (
+    PROJECT_ROOT / "outputs" / "validation" / "19_hito_3e_validation_closure" / "hito3e_records_excluded_or_requires_review.csv"
+)
 OUTPUT_DIR_DEFAULT = PROJECT_ROOT / "outputs" / "37_r_mu_sensitivity_pilot_N"
 
 T_LIST_DEFAULT = (0.5, 1.0, 2.0, 3.0, 4.0)
@@ -70,6 +75,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--source-filter-grid", type=Path, default=SOURCE_FILTER_GRID_DEFAULT)
     parser.add_argument("--runner-49", type=Path, default=RUNNER_49_DEFAULT)
     parser.add_argument("--runner-51", type=Path, default=RUNNER_51_DEFAULT)
+    parser.add_argument("--h5-blocking-cases", type=Path, default=H5_BLOCKING_DEFAULT)
+    parser.add_argument("--review-exclusions", type=Path, default=REVIEW_EXCLUSIONS_DEFAULT)
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR_DEFAULT)
     parser.add_argument("--n-records", type=int, default=10)
     parser.add_argument("--periods", type=float, nargs="+", default=list(T_LIST_DEFAULT))
@@ -101,9 +108,13 @@ def main() -> None:
     source_filter_grid_path = _project_path(args.source_filter_grid)
     runner_49_path = _project_path(args.runner_49)
     runner_51_path = _project_path(args.runner_51)
+    h5_blocking_path = _project_path(args.h5_blocking_cases)
+    review_exclusions_path = _project_path(args.review_exclusions)
+    restriction_paths = [h5_blocking_path, review_exclusions_path]
 
     dirs = _make_output_dirs(output_dir)
     _validate_required_inputs(source_e_output, source_filter_grid_path, runner_49_path, runner_51_path)
+    restricted_ids = _load_dec009_restricted_record_ids(restriction_paths)
 
     rmu51 = _load_script_module("r_mu_pilot_51_reused", runner_51_path)
 
@@ -117,12 +128,14 @@ def main() -> None:
     warnings: list[str] = []
     errors: list[str] = []
     selected_e = _load_e_selection(source_e_output, int(args.n_records))
+    _validate_dec009_selection(selected_e, restricted_ids, context="source E R_mu selection")
     matched = _build_matched_records(selected_e, warnings)
     matched.to_csv(dirs["selection"] / "matched_records_E_N.csv", index=False)
 
     selected_n = _build_selected_records_n(selected_e, matched, source_e_output)
     if selected_n.empty:
         raise ValueError("There are no records with component N available for run the pilot.")
+    _validate_dec009_selection(selected_n, restricted_ids, context="derived N R_mu selection")
     selected_n.to_csv(dirs["selection"] / "selected_records.csv", index=False)
 
     filter_selection_e = pd.read_csv(source_e_output / "selection" / "selected_filter_cases.csv")
@@ -139,6 +152,8 @@ def main() -> None:
         source_filter_grid_path=source_filter_grid_path,
         runner_49_path=runner_49_path,
         runner_51_path=runner_51_path,
+        restriction_paths=restriction_paths,
+        restricted_ids=restricted_ids,
         selected_n=selected_n,
         matched=matched,
         filter_selection=filter_selection,
@@ -265,6 +280,8 @@ def main() -> None:
             source_filter_grid_path,
             runner_49_path,
             runner_51_path,
+            h5_blocking_path,
+            review_exclusions_path,
         ],
         selected_n=selected_n,
         run_counters=run_counters,
@@ -332,6 +349,14 @@ def _validate_required_inputs(source_e_output: Path, source_filter_grid_path: Pa
     missing = [path for path in required if not path.exists()]
     if missing:
         raise FileNotFoundError("Missing inputs obligatorios for pilot N: " + ", ".join(str(path) for path in missing))
+
+
+def _load_dec009_restricted_record_ids(paths: list[Path]) -> set[str]:
+    return load_restricted_record_ids(paths, allow_missing=False)
+
+
+def _validate_dec009_selection(records: pd.DataFrame, restricted_ids: set[str], *, context: str) -> None:
+    assert_no_restricted_record_ids(records, restricted_ids, context=context)
 
 
 def _load_script_module(name: str, path: Path) -> Any:
@@ -851,6 +876,8 @@ def _build_effective_config(
     source_filter_grid_path: Path,
     runner_49_path: Path,
     runner_51_path: Path,
+    restriction_paths: list[Path],
+    restricted_ids: set[str],
     selected_n: pd.DataFrame,
     matched: pd.DataFrame,
     filter_selection: pd.DataFrame,
@@ -884,6 +911,12 @@ def _build_effective_config(
             "source_E_selection": _relative_to_project(source_e_output / "selection" / "selected_records.csv"),
             "matched_records": int(matched["used_in_N_pilot"].sum()),
             "unmatched_records": int((~matched["used_in_N_pilot"].astype(bool)).sum()),
+        },
+        "DEC_009": {
+            "restriction_paths": [_relative_to_project(path) for path in restriction_paths],
+            "restricted_record_ids_loaded": len(restricted_ids),
+            "source_E_selection_revalidated": True,
+            "derived_N_selection_revalidated": True,
         },
         "identity_tolerance": float(args.identity_tolerance),
         "acceptability_criterion": {

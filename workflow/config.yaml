@@ -1,0 +1,50 @@
+# Snakemake workflow configuration.
+# Safe targets run tests and smoke checks. Scientific targets require:
+#   --config allow_science=true
+
+python: python
+allow_science: false
+safe_output_dir: outputs/_dryrun/snakemake
+
+paths:
+  canonical_data_index: data/index
+  legacy_data_index: data_index
+  current_run_configs: outputs/preparation/run_configs
+  historical_run_configs: outputs/preparation/00_run_configs
+  source_dataset_read_only_config: config/paths.yaml
+
+dec009:
+  h5_blocking_cases: outputs/diagnostics/25_hito_3e1_h5_inconsistency_inventory/h5_cutoff_blocking_cases.csv
+  review_exclusions: outputs/validation/19_hito_3e_validation_closure/hito3e_records_excluded_or_requires_review.csv
+
+safe_pytest_targets:
+  - tests/workflows/test_script_import_smoke.py
+  - tests/validation/test_paths.py
+  - tests/validation/test_restrictions_dec009.py
+  - tests/validation/test_source_mutation_safety.py
+
+real_target_notes:
+  inventory: "Requires the external Bastias/Chilean dataset and writes derived indexes under data/index/."
+  selection: "Consumes data/index/ and writes reproducible selection outputs."
+  process_bastias: "Consumes real H5 records; do not run without reviewing output directories."
+  validation: "Consumes processed signals and validation flatfiles/outputs."
+  diagnostics: "Consumes validation outputs and writes diagnostic reports/figures."
+  hito3e1: "Runs the DEC-009 restricted top-PGA workflow; restriction CSVs must exist."
+  r_mu_pilot_N: "Runs the component-N R_mu pilot; no IMK, no GM horizontal, no new cutoffs, no R-grid densification."
+
+real_commands:
+  inventory:
+    - ["{python}", scripts/preparation/02_inspect_h5_records.py]
+    - ["{python}", scripts/preparation/03_build_master_record_index.py]
+  selection:
+    - ["{python}", scripts/preparation/04_select_pilot_records.py]
+  process_bastias:
+    - ["{python}", scripts/processing/11_run_integrated_processing_audit.py]
+  validation:
+    - ["{python}", scripts/validation/37_regenerate_milestone_3e1_visual_checks.py]
+  diagnostics:
+    - ["{python}", scripts/diagnostics/42_audit_h5_inconsistency_inventory.py]
+  hito3e1:
+    - ["{python}", scripts/workflows/43_run_milestone_3e1_restricted_top_pga_workflow.py]
+  r_mu_pilot_N:
+    - ["{python}", scripts/scaling/53_run_r_mu_sensitivity_pilot_N.py]
